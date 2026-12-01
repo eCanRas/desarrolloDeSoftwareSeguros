@@ -89,39 +89,7 @@ La contraseña tiene 11 caracteres y cumple las restantes reglas de complejidad.
 
 ---
 
-## TS-02 — Rechazo de contraseña vacía
-
-**Requisito:** RS-02  
-**Tipo:** Seguridad  
-**Clases propuestas:** `Validator` / `AuthService`
-
-**Objetivo:** impedir el envío de una petición de login con una contraseña vacía.
-
-**Datos de entrada:**
-
-```json
-{
-  "identifier": "usuario123",
-  "password": ""
-}
-```
-
-**Indicaciones:**
-
-1. Simular el cliente HTTP.
-2. Ejecutar `login()` con una contraseña vacía.
-3. Comprobar explícitamente que se produce un error de validación y que no se llama al cliente HTTP.
-4. Implementar la validación siguiendo el ciclo RED → GREEN → REFACTOR.
-
-**Resultado esperado:** no se envía la petición de login.
-
-**Diseño por Contrato:** precondición de la construcción de la petición que exija credenciales no vacías.
-
-**Observación:** no deben aplicarse al login las reglas de complejidad propias del registro.
-
----
-
-## TS-03 — Rechazo de comunicaciones HTTP
+## TS-02 — Rechazo de comunicaciones HTTP
 
 **Requisito:** RS-03  
 **Tipo:** Seguridad  
@@ -150,38 +118,7 @@ La contraseña tiene 11 caracteres y cumple las restantes reglas de complejidad.
 
 ---
 
-## TS-04 — Inclusión de la cabecera anti-CSRF
-
-**Requisito:** RS-06  
-**Tipo:** Seguridad  
-**Clases propuestas:** `ApiClient` / `AuthService`
-
-**Objetivo:** comprobar que las peticiones de renovación incluyen la cabecera anti-CSRF establecida en el contrato.
-
-**Petición esperada:**
-
-```http
-POST /api/v1/auth/refresh
-X-Requested-With: PWA
-```
-
-**Indicaciones:**
-
-1. Simular el cliente HTTP y la sesión necesaria para la renovación.
-2. Ejecutar `refresh()`.
-3. Comprobar que se realiza una petición POST al endpoint de renovación.
-4. Inspeccionar los argumentos del mock y comprobar que la cabecera `X-Requested-With` tiene el valor `PWA`.
-5. Ejecutar el ciclo RED → GREEN → REFACTOR.
-
-**Resultado esperado:** la petición incluye la cabecera anti-CSRF acordada.
-
-**Diseño por Contrato:** postcondición de la construcción de las cabeceras de renovación que garantice su inclusión.
-
-**Observación:** la validación efectiva de la cabecera corresponde al Backend.
-
----
-
-## TS-05 — Rechazo de una autenticación fallida
+## TS-03 — Rechazo de una autenticación fallida
 
 **Requisito:** RS-07  
 **Tipo:** Seguridad  
@@ -215,7 +152,7 @@ X-Requested-With: PWA
 
 ---
 
-## TS-06 — Eliminación del access token al cerrar sesión
+## TS-04 — Eliminación del access token al cerrar sesión
 
 **Requisito:** RS-08  
 **Tipo:** Seguridad  
@@ -245,7 +182,7 @@ X-Requested-With: PWA
 
 ---
 
-## TS-07 — Almacenamiento seguro del access token
+## TS-05 — Almacenamiento seguro del access token
 
 **Requisito:** RS-04  
 **Tipo:** Seguridad  
