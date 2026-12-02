@@ -1,4 +1,5 @@
-"""TS-01 — Rechazo de contraseñas demasiado cortas (Requisito RS-01).
+"""
+TS-01 — Rechazo de contraseñas demasiado cortas (Requisito RS-01).
 
 Verifica que AuthService.register() NO envía la petición HTTP cuando la
 contraseña incumple la longitud mínima (< 12), y que SÍ la envía con una
@@ -9,8 +10,6 @@ los datos estén ya validados; por eso la validación ocurre ANTES de tocar el
 cliente HTTP. La función de validación, en cambio, debe poder recibir
 contraseñas incorrectas (para rechazarlas), así que NO lleva @require sobre su
 entrada.
-
-Ajusta los imports a la ubicación real de tu paquete.
 """
 import unittest
 from unittest.mock import Mock
@@ -37,12 +36,13 @@ class TestTS01RegistroPasswordCorta(unittest.TestCase):
         with self.assertRaises(ContratoError) as ctx:
             self.service.register(email=EMAIL, password=PASSWORD_11)
         self.assertEqual(ctx.exception.code, PASSWORD_POLICY_VIOLATION)
-        # ...y NO se llama al cliente HTTP (no se envía POST /register)
+        
         self.http_client.post.assert_not_called()
 
     def test_acepta_password_de_12_chars_y_envia(self):
         # 4) Comprobación complementaria: contraseña válida de 12 chars exactos
         self.service.register(email=EMAIL, password=PASSWORD_12)
+        
         self.http_client.post.assert_called_once()
 
 
