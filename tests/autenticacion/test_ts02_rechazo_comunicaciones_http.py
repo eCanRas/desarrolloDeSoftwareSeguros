@@ -11,7 +11,7 @@ deben utilizar exclusivamente HTTPS.
 import unittest
 from unittest.mock import Mock
 
-from auth.api_client import ApiClient
+from auth.SecureHttpClient import SecureHttpClient
 from auth.errores import ContratoError, INSECURE_TRANSPORT
 
 
@@ -37,7 +37,7 @@ class TestTS02RechazoComunicacionesHTTP(unittest.TestCase):
 
     def test_rechaza_http_y_no_envia(self):
 
-        client = ApiClient(
+        client = SecureHttpClient(
             base_url=HTTP_URL,
             http_client=self.http_client
         )
@@ -57,7 +57,7 @@ class TestTS02RechazoComunicacionesHTTP(unittest.TestCase):
 
     def test_permite_https_y_envia(self):
 
-        client = ApiClient(
+        client = SecureHttpClient(
             base_url=HTTPS_URL,
             http_client=self.http_client
         )
