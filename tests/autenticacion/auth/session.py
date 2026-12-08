@@ -24,11 +24,11 @@ class SessionManager:
 
     def get_access_token(self) -> str | None:
         """Devuelve el access token almacenado en memoria volátil, o None si no hay sesión."""
-        pass
+        return self._access_token
 
     def is_authenticated(self) -> bool:
         """Indica si existe un access token activo en memoria."""
-        pass
+        return self._access_token is not None
 
     def clear_session(self) -> None:
         """Elimina el access token de la memoria volátil."""
