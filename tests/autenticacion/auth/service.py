@@ -1,6 +1,64 @@
 
+import re
 from dataclasses import dataclass
+
+from auth.errores import ContratoError, PASSWORD_POLICY_VIOLATION
 from auth.session import SessionManager
+
+SPECIAL_CHARS_REGEX = re.compile(r"[!@#$%^&*()_+\-=\[\]{}|;:,.<>?/~]")
+UPPER_REGEX = re.compile(r"[A-Z]")
+LOWER_REGEX = re.compile(r"[a-z]")
+DIGIT_REGEX = re.compile(r"[0-9]")
+WHITESPACE_OR_CTRL_REGEX = re.compile(r"[\s\x00-\x1f\x7f]")
+
+
+def validate_register_password(
+    email: str, password: str, username: str | None = None
+) -> None:
+    """Valida la política estricta de contraseñas del contrato antes de enviar."""
+    if not isinstance(password, str) or len(password) < 12 or len(password) > 128:
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña debe tener entre 12 y 128 caracteres.",
+        )
+    if WHITESPACE_OR_CTRL_REGEX.search(password):
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña no puede contener espacios ni caracteres de control.",
+        )
+    if not UPPER_REGEX.search(password):
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña debe contener al menos una letra mayúscula.",
+        )
+    if not LOWER_REGEX.search(password):
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña debe contener al menos una letra minúscula.",
+        )
+    if not DIGIT_REGEX.search(password):
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña debe contener al menos un dígito.",
+        )
+    if not SPECIAL_CHARS_REGEX.search(password):
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña debe contener al menos un carácter especial.",
+        )
+
+    pw_lower = password.lower()
+    email_local = email.split("@", 1)[0].lower()
+    if len(email_local) >= 3 and email_local in pw_lower:
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña no puede contener la parte local del email.",
+        )
+    if username and username.lower() in pw_lower:
+        raise ContratoError(
+            PASSWORD_POLICY_VIOLATION,
+            "La contraseña no puede contener el nombre de usuario.",
+        )
 
 
 @dataclass
@@ -20,7 +78,15 @@ class AuthService:
         )
 
     def register(self, email, password, username=None):
-        pass
+        """Valida los datos según la política de contraseñas y envía el registro."""
+        validate_register_password(email=email, password=password, username=username)
+        payload = {
+            "email": email,
+            "password": password,
+        }
+        if username is not None:
+            payload["username"] = username
+        return self.http_client.post("/api/v1/auth/register", json=payload)
 
     def login(self, email, password):
 
