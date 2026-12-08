@@ -1,7 +1,7 @@
 """
 TS-02 — Rechazo de comunicaciones HTTP (Requisito RS-03).
 
-Verifica que ApiClient rechaza las comunicaciones HTTP
+Verifica que SecureHttpClient rechaza las comunicaciones HTTP (o sin esquema HTTPS válido)
 y permite las peticiones mediante HTTPS.
 
 Diseño por Contrato: las operaciones internas de envío
@@ -55,6 +55,25 @@ class TestTS02RechazoComunicacionesHTTP(unittest.TestCase):
 
         self.http_client.post.assert_not_called()
 
+    def test_rechaza_urls_invalidas_o_sin_host_y_no_envia(self):
+        casos_invalidos = [
+            ("esquema_ftp", "ftp://api.example.com", LOGIN_ENDPOINT),
+            ("https_sin_host", "https://", LOGIN_ENDPOINT),
+            ("endpoint_http", HTTPS_URL, "http://api.example.com/login"),
+        ]
+
+        for nombre, base_url, endpoint in casos_invalidos:
+            with self.subTest(caso=nombre):
+                client = SecureHttpClient(
+                    base_url=base_url,
+                    http_client=self.http_client,
+                )
+                with self.assertRaises(ContratoError) as ctx:
+                    client.post(endpoint, json=LOGIN_DATA)
+
+                self.assertEqual(ctx.exception.code, INSECURE_TRANSPORT)
+                self.http_client.post.assert_not_called()
+
     def test_permite_https_y_envia(self):
 
         client = SecureHttpClient(
@@ -67,8 +86,10 @@ class TestTS02RechazoComunicacionesHTTP(unittest.TestCase):
             json=LOGIN_DATA
         )
 
-        self.http_client.post.assert_called_once()
-
+        self.http_client.post.assert_called_once_with(
+            f"{HTTPS_URL}{LOGIN_ENDPOINT}",
+            json=LOGIN_DATA,
+        )
         self.assertEqual(
             respuesta.status_code,
             200
