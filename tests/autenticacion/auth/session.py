@@ -6,6 +6,7 @@ import re
 from auth.errores import (
     ContratoError,
     INVALID_AUTH_RESPONSE,
+    SESSION_CONTRACT_VIOLATION,
 )
 
 ACCESS_TOKEN_PATTERN = re.compile(
@@ -45,6 +46,12 @@ class SessionManager:
             )
 
         self._access_token = access_token
+        
+        if self.get_access_token() != access_token or not self.is_authenticated():
+            raise ContratoError(
+                SESSION_CONTRACT_VIOLATION,
+                "The received access token was not kept in memory",
+            )
 
     def get_access_token(self) -> str | None:
         """Devuelve el access token almacenado en memoria volátil, o None si no hay sesión."""
