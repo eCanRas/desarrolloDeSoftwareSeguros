@@ -1,10 +1,15 @@
 """
 Gestión de sesión en memoria volátil para el cliente de autenticación.
 """
+import re
+
 from auth.errores import (
     ContratoError,
     INVALID_AUTH_RESPONSE,
-    SESSION_CONTRACT_VIOLATION,
+)
+
+ACCESS_TOKEN_PATTERN = re.compile(
+    r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$"
 )
 
 
@@ -20,7 +25,26 @@ class SessionManager:
 
     def process_auth_response(self, auth_response: dict) -> None:
         """Procesa una respuesta de autenticación exitosa y guarda el token en memoria."""
-        pass
+        if not isinstance(auth_response, dict):
+            raise ContratoError(
+                INVALID_AUTH_RESPONSE,
+                "Authentication response must be a JSON object",
+            )
+
+        access_token = auth_response.get("access_token")
+        if (
+            not isinstance(access_token, str)
+            or not ACCESS_TOKEN_PATTERN.fullmatch(access_token)
+            or auth_response.get("token_type") != "Bearer"
+            or auth_response.get("expires_in_seconds") != 900
+            or not isinstance(auth_response.get("user"), dict)
+        ):
+            raise ContratoError(
+                INVALID_AUTH_RESPONSE,
+                "Authentication response does not match the API contract",
+            )
+
+        self._access_token = access_token
 
     def get_access_token(self) -> str | None:
         """Devuelve el access token almacenado en memoria volátil, o None si no hay sesión."""

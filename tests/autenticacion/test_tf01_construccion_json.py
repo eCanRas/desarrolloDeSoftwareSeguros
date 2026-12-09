@@ -18,7 +18,14 @@ EXPECTED_LOGIN_DATA = {
 class TestTF01ConstruccionJSON(unittest.TestCase):
     def setUp(self):
         self.http_client = Mock(spec=["post"])
-        self.http_client.post.return_value = Mock(status_code=200)
+        response = Mock(status_code=200)
+        response.json.return_value = {
+            "access_token": "header.payload.signature",
+            "token_type": "Bearer",
+            "expires_in_seconds": 900,
+            "user": {},
+        }
+        self.http_client.post.return_value = response
         self.service = AuthService(http_client=self.http_client)
 
     def test_login_construye_json_con_los_campos_y_valores_del_contrato(self):

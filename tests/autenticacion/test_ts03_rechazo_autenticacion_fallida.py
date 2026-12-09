@@ -14,8 +14,8 @@ from unittest.mock import Mock
 from auth.service import AuthService
 from auth.session import SessionManager
 
-LOGIN_ENDPOINT = "/auth/login"
-EMAIL_VALIDO = "usuario@example.com"
+LOGIN_ENDPOINT = "/api/v1/auth/login"
+IDENTIFIER_VALIDO = "usuario@example.com"
 CLAVE_FORMATO_VALIDO = "Formato-Valido-123!"  # credencial ficticia
 
 
@@ -55,13 +55,19 @@ class TestTS03RechazoAutenticacionFallida(unittest.TestCase):
         self.assertFalse(self.session_manager.is_authenticated())
 
         # 3) login() con credenciales de formato válido que el backend rechaza
-        result = self.service.login(email=EMAIL_VALIDO, password=CLAVE_FORMATO_VALIDO)
+        result = self.service.login(
+            identifier=IDENTIFIER_VALIDO,
+            password=CLAVE_FORMATO_VALIDO,
+        )
 
         # 4) Se realiza la petición al endpoint de login
         self.http_client.post.assert_called_once()
         args, kwargs = self.http_client.post.call_args
         self.assertEqual(args[0], LOGIN_ENDPOINT)
-        self.assertEqual(kwargs["json"], {"email": EMAIL_VALIDO, "password": CLAVE_FORMATO_VALIDO})
+        self.assertEqual(
+            kwargs["json"],
+            {"identifier": IDENTIFIER_VALIDO, "password": CLAVE_FORMATO_VALIDO},
+        )
 
         # 5) El resultado indica fallo de autenticación
         self.assertFalse(result.success)

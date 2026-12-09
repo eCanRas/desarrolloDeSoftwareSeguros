@@ -2,7 +2,12 @@
 import re
 from dataclasses import dataclass
 
-from auth.errores import ContratoError, PASSWORD_POLICY_VIOLATION
+from auth.errores import (
+    AUTH_INVALID_CREDENTIALS,
+    ContratoError,
+    INVALID_AUTH_RESPONSE,
+    PASSWORD_POLICY_VIOLATION,
+)
 from auth.session import SessionManager
 
 SPECIAL_CHARS_REGEX = re.compile(r"[!@#$%^&*()_+\-=\[\]{}|;:,.<>?/~]")
@@ -88,22 +93,34 @@ class AuthService:
             payload["username"] = username
         return self.http_client.post("/api/v1/auth/register", json=payload)
 
-    def login(self, email, password):
-
+    def login(self, identifier, password):
         response = self.http_client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={
-                "email": email,
-                "password": password
-            }
+                "identifier": identifier,
+                "password": password,
+            },
         )
 
         if response.status_code == 401:
             return LoginResult(
                 success=False,
-                error_code="AUTH_INVALID_CREDENTIALS"
+                error_code=AUTH_INVALID_CREDENTIALS,
             )
 
-        raise NotImplementedError(
-            "Respuesta de login pendiente de implementar"
-        )
+        if response.status_code != 200:
+            raise ContratoError(
+                INVALID_AUTH_RESPONSE,
+                f"Unexpected login response status: {response.status_code}",
+            )
+
+        try:
+            auth_response = response.json()
+        except ValueError as exc:
+            raise ContratoError(
+                INVALID_AUTH_RESPONSE,
+                "Login response body is not valid JSON",
+            ) from exc
+
+        self.session_manager.process_auth_response(auth_response)
+        return LoginResult(success=True)
