@@ -63,7 +63,40 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 
 ---
 
-## 4. Conclusiones sobre la experiencia con S-TDD
+## 4. Análisis estático y refactorización
+
+Una vez superadas las pruebas, se analizó el código de `src/auth` con **SonarQube for IDE** (en PyCharm) y **Bandit**.
+
+### 4.1. SonarQube for IDE
+
+El primer análisis detectó 4 avisos, correspondientes a 2 reglas repetidas en `service.py` y `service_refactor.py`. No se mostró ningún *Security Hotspot* ni *Taint Vulnerability*.
+
+![SonarQube antes de la refactorización](capturas/sonarqube_antes.png)
+
+| Regla | Aviso | Antes | Después |
+|---|---|---|---|
+| `python:S6353` | Usar `\d` en lugar de `[0-9]` | `r"[0-9]"` | `r"\d", re.ASCII` |
+| `python:S5869` | Caracteres duplicados en la clase | `r"[\s\x00-\x1f\x7f]"` | `r"[\s\x00-\x08\x0e-\x1b\x7f]"` |
+
+**Decisión de seguridad:** en Python, `\d` también acepta dígitos Unicode de otros alfabetos, lo que habría relajado la política de contraseñas. Por eso se añadió `re.ASCII`, que limita la expresión a `0-9`. Se comprobó sobre todos los caracteres Unicode que ambas expresiones aceptan exactamente los mismos caracteres que las originales.
+
+Tras aplicar los cambios, el segundo análisis ya no mostró estos avisos:
+
+![SonarQube después de la refactorización](capturas/sonarqube_despues.png)
+
+### 4.2. Bandit
+
+Se ejecutó `python3 -m bandit -r src/auth` sobre 399 líneas de código, con un único aviso:
+
+| Regla | Ubicación | Severidad | Confianza | Valoración |
+|---|---|---|---|---|
+| `B105` (*hardcoded password*, CWE-259) | `src/auth/errores.py:1` | Baja | Media | Falso positivo |
+
+El aviso se debe a que el nombre de la constante `PASSWORD_POLICY_VIOLATION` contiene `PASSWORD`, pero su valor es un código de error, no una credencial. Se suprimió solo esa regla en esa línea con `# nosec B105`, para que Bandit siga detectando otros casos.
+
+---
+
+## 5. Conclusiones sobre la experiencia con S-TDD
 
 - **Seguridad desde el diseño:** Escribir los tests de seguridad (`TS-01` a `TS-06`) antes de la implementación obligó a definir precondiciones y postcondiciones claras (validación previa al transporte, rechazo de HTTP, ausencia de persistencia en `localStorage`/`sessionStorage`).
 - **Trabajo por pares / rotación de roles:** Separar la autoría del test (`RED`), la implementación mínima (`GREEN`) y la refactorización (`REFACTOR`) permitió detectar incoherencias de contrato de forma temprana (por ejemplo, nombres de campos en el JSON de login o validación de endpoints en `SecureHttpClient`).

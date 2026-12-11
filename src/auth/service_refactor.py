@@ -19,8 +19,8 @@ MIN_LOCAL_PART_LENGTH = 3
 SPECIAL_CHARS_REGEX = re.compile(r"[!@#$%^&*()_+\-=\[\]{}|;:,.<>?/~]")
 UPPER_REGEX = re.compile(r"[A-Z]")
 LOWER_REGEX = re.compile(r"[a-z]")
-DIGIT_REGEX = re.compile(r"[0-9]")
-WHITESPACE_OR_CTRL_REGEX = re.compile(r"[\s\x00-\x1f\x7f]")
+DIGIT_REGEX = re.compile(r"\d", re.ASCII)
+WHITESPACE_OR_CTRL_REGEX = re.compile(r"[\s\x00-\x08\x0e-\x1b\x7f]")
 
 
 def _raise_policy_error(message: str) -> None:
