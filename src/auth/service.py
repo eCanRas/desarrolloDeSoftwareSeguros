@@ -131,7 +131,7 @@ class AuthService:
         }
         if username is not None:
             payload["username"] = username
-        return self.http_client.post("/api/v1/auth/register", json=payload)
+        return self.http_client.post(REGISTER_ENDPOINT, json=payload)
 
     @snapshot(
         lambda self: self.session_manager.get_access_token(), name="token_previo"
@@ -149,7 +149,7 @@ class AuthService:
         # Precondición de la construcción de la petición: campos no vacíos.
         validate_login_credentials(identifier=identifier, password=password)
         response = self.http_client.post(
-            "/api/v1/auth/login",
+            LOGIN_ENDPOINT,
             json={
                 "identifier": identifier,
                 "password": password,
@@ -182,7 +182,7 @@ class AuthService:
     def logout(self) -> None:
         """Cierra la sesión en el backend y elimina el token de memoria."""
         response = self.http_client.post(
-            "/api/v1/auth/logout",
+            LOGOUT_ENDPOINT,
             headers={
                 "X-Requested-With": "PWA",
             },
