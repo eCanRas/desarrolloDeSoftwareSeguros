@@ -17,9 +17,9 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 
 | Prueba | Objetivo | Test (`RED`) | Implementación (`GREEN`) | Refactorización / Mejora (`REFACTOR`)                                                         |
 |---|---|---|---|-----------------------------------------------------------------------------------------------|
-| **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | JMFrz | JMFrz (`test_tf01_construccion_json.py`, `src/auth/service.py`)                               |
-| **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | JMFrz | JMFrz | —                                                                                             |
-| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | -                                                                                             |
+| **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | — | — |
+| **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | — | JMFrz | — |
+| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | JMFrz |
 | **TS-02** | Rechazo de comunicaciones HTTP (`RS-03`) | PabloE | Antonio Trujillo Reino | Eduardo Cantero (validación de URL/endpoint y casos borde) y PabloE (`@ensure` con `icontract`) |
 | **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino                                                                        |
 | **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | Revisado por David Fernández Moreno (sin cambios necesarios)                                                                                              |
@@ -54,8 +54,9 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 - **Unificación de `AuthService` (`REFACTOR`):** Integración de `service_refactor.py` en [service.py](src/auth/service.py), con una postcondición `@ensure` en `login()` que garantiza que un login fallido no establece una sesión nueva.
 
 ### JMFrz
-- **TF-01 (`RED` + `GREEN`):** Creación del test [test_tf01_construccion_json.py](tests/autenticacion/test_tf01_construccion_json.py) y ajuste de `AuthService.login()` para construir el payload `{"identifier", "password"}` hacia `/api/v1/auth/login`.
-- **TF-02 (`RED` + `GREEN`):** Creación del test [test_tf02_login_exitoso.py](tests/autenticacion/test_tf02_login_exitoso.py) e implementación del procesamiento de respuestas `200 OK` en [service.py](src/auth/service.py) y [session.py](src/auth/session.py).
+- **TF-01 (`RED`):** Creación del test [test_tf01_construccion_json.py](tests/auth/test_tf01_construccion_json.py), que verifica los campos y valores del JSON enviado al endpoint de login.
+- **TF-02 (`GREEN`):** Implementación del procesamiento de respuestas `200 OK` en [service.py](src/auth/service.py) y [session.py](src/auth/session.py), comprobado mediante [test_tf02_login_exitoso.py](tests/auth/test_tf02_login_exitoso.py).
+- **TS-01 (`REFACTOR`):** Refactorización de [test_ts01_rechazo_contrasenas_cortas.py](tests/auth/test_ts01_rechazo_contrasenas_cortas.py), manteniendo las comprobaciones del rechazo de contraseñas cortas y del caso válido de 12 caracteres.
 
 ### dabuten
 - **TS-04 (`RED`):** Desarrollo del test [test_ts04_logout_elimina_token.py](tests/autenticacion/test_ts04_logout_elimina_token.py) verificando la petición `POST /api/v1/auth/logout` con cabecera anti-CSRF `X-Requested-With: PWA` y la limpieza del token en memoria.
