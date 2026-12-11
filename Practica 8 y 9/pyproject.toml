@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beso-auth-client"
+version = "0.1.0"
+description = "Componente cliente de autenticación desarrollado con S-TDD y Diseño por Contrato (Prácticas 8 y 9)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "icontract>=2.6.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
