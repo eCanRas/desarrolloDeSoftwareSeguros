@@ -31,10 +31,12 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 ## 3. Registro detallado por miembro del grupo
 
 ### Eduardo Cantero
-- Subida de la especificación inicial del contrato API ([contrato.md](contrato.md)).
-- **TS-05 (`RED` + `GREEN`):** Creación del test [test_ts05_almacenamiento_token.py](tests/autenticacion/test_ts05_almacenamiento_token.py), implementación inicial de `SessionManager` en [session.py](src/auth/session.py) y códigos de error en [errores.py](src/auth/errores.py).
-- **TS-01 (`GREEN`):** Implementación de `validate_register_password()` y `AuthService.register()` en [service.py](src/auth/service.py) para cumplir la política estricta de contraseñas antes de realizar la petición HTTP.
-- **TS-02 (`REFACTOR`):** Mejora de [SecureHttpClient.py](src/auth/SecureHttpClient.py) (validación de `endpoint` relativo, host no vacío y soporte de `headers`) y ampliación de aserciones y casos inválidos en [test_ts02_rechazo_comunicaciones_http.py](tests/autenticacion/test_ts02_rechazo_comunicaciones_http.py).
+- Subida de la especificación inicial del contrato API ([CONTRATO.md](CONTRATO.md)).
+- **TS-05 (`RED` + `GREEN`):** Creación del test [test_ts05_almacenamiento_token.py](tests/auth/test_ts05_almacenamiento_token.py), implementación inicial de `SessionManager` en [session.py](src/auth/session.py) y códigos de error en [errores.py](src/auth/errores.py).
+- **TS-01 (`GREEN`):** Implementación de la validación de contraseñas y `AuthService.register()` en [service.py](src/auth/service.py) para cumplir la política estricta de contraseñas antes de realizar la petición HTTP.
+- **TS-02 (`REFACTOR`):** Mejora de [SecureHttpClient.py](src/auth/SecureHttpClient.py) (validación de `endpoint` relativo, host no vacío y soporte de `headers`) y ampliación de aserciones y casos inválidos en [test_ts02_rechazo_comunicaciones_http.py](tests/auth/test_ts02_rechazo_comunicaciones_http.py).
+- **Organización y documentación:** Reorganización del proyecto a la estructura `src/auth/` y `tests/auth/` junto con [pyproject.toml](pyproject.toml), limpieza de `.gitignore` y creación inicial de [README.md](README.md) e [INFORME_TRABAJO.md](INFORME_TRABAJO.md).
+- **Práctica 9 (`REFACTOR`):** Adaptación de [service.py](src/auth/service.py) aplicando **DIP** (`ApiClient`, `HttpResponse`), **SRP** (delegación en `endpoints.py` y `validators.py`), **Diseño por Contrato** con `icontract` (`@require`, `@snapshot`, `@ensure`) e implementación de `logout()` con cabecera anti-CSRF.
 
 ### Antonio Trujillo Reino
 - **TS-01 (`RED`):** Creación del test inicial de rechazo de contraseñas cortas (renombrado a [test_ts01_rechazo_contrasenas_cortas.py](tests/autenticacion/test_ts01_rechazo_contrasenas_cortas.py)) junto con la estructura inicial de [service.py](src/auth/service.py) y [errores.py](src/auth/errores.py).
