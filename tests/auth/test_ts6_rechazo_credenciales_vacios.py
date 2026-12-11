@@ -35,7 +35,14 @@ class TestTS06RechazoCredencialesVacias(unittest.TestCase):
     def setUp(self):
         # 1) Simular el cliente HTTP mediante un mock
         self.http_client = Mock(spec=["post"])
-        self.http_client.post.return_value = Mock(status_code=200)
+        response = Mock(status_code=200)
+        response.json.return_value = {
+            "access_token": "header.payload.signature",
+            "token_type": "Bearer",
+            "expires_in_seconds": 900,
+            "user": {},
+        }
+        self.http_client.post.return_value = response
         self.service = AuthService(http_client=self.http_client)
 
     def test_rechaza_credenciales_vacias_y_no_envia(self):
