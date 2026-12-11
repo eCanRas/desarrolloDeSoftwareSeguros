@@ -58,17 +58,6 @@ Todas las peticiones emitidas a través de este servicio compuesto atraviesan lo
 
 **Aplicación:** Se introduce `AuthApiProxy` como proxy de protección. El proxy y el cliente al que delega respetan la misma abstracción `ApiClient`. El proxy comprueba las rutas permitidas y la cabecera exigida para las operaciones basadas en cookies. Solo si supera estas comprobaciones delega la petición en `SecureHttpClient`, que construye y comprueba la URL antes de invocar el transporte.
 
-```mermaid
-flowchart TD
-    A[AuthService] --> P[AuthApiProxy]
-    P --> V{Ruta y cabecera permitidas}
-    V -- No --> E[ContratoError]
-    V -- Sí --> S[SecureHttpClient]
-    S --> T{URL HTTPS y endpoint válidos}
-    T -- No --> E
-    T -- Sí --> H[Transporte HTTP]
-    H --> B[Backend de autenticación]
-```
 
 **Participantes del patrón:** `AuthService` actúa como cliente, `ApiClient` define la interfaz común, `AuthApiProxy` es el proxy y `SecureHttpClient` es el objeto delegado. La función `create_auth_service` compone estos participantes.
 
