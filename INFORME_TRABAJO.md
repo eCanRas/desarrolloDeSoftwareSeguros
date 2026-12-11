@@ -62,8 +62,121 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 - **TS-05 (`REFACTOR`):** Incorporación de la postcondición explícita del contrato en `SessionManager.process_auth_response()` dentro de [session.py](src/auth/session.py).
 
 ---
+## 4. Decisiones de diseño
 
-## 4. Conclusiones sobre la experiencia con S-TDD
+Durante el desarrollo del componente de autenticación de BeSo se han tomado distintas decisiones para mejorar la seguridad, la mantenibilidad y la facilidad de realizar pruebas. A continuación, se documentan siguiendo un formato ADR simplificado, en el que se describe el contexto, la decisión adoptada, su justificación y sus consecuencias.
+
+### ADR-01 — Separación de responsabilidades
+
+**Contexto:** El componente de autenticación debe gestionar el registro, el inicio y cierre de sesión, las comunicaciones con el backend y el estado de autenticación del usuario.
+
+**Decisión:** Distribuir estas responsabilidades entre tres clases:
+
+- `AuthService`: gestiona las operaciones de autenticación.
+- `SecureHttpClient`: valida las condiciones de comunicación y delega el envío de las peticiones.
+- `SessionManager`: gestiona el estado de sesión y el token de acceso.
+
+**Justificación:** Aplicar el principio de responsabilidad única de SOLID, evitando concentrar toda la lógica del componente en una sola clase.
+
+**Consecuencias:** Se facilita el mantenimiento, la reutilización del código y la realización de pruebas independientes sobre cada clase.
+
+### ADR-02 — Inyección de dependencias
+
+**Contexto:** El componente debe poder probarse sin depender de la disponibilidad del backend ni de una implementación concreta del transporte HTTP.
+
+**Decisión:** Proporcionar el cliente HTTP mediante el constructor de `AuthService` y `SecureHttpClient`. También se permite proporcionar un gestor de sesión a `AuthService`.
+
+**Justificación:** Reducir el acoplamiento entre las clases y facilitar la sustitución de sus dependencias por objetos simulados durante las pruebas unitarias.
+
+**Consecuencias:** Las pruebas pueden ejecutarse sin establecer comunicaciones reales. Además, es posible sustituir la implementación del transporte sin modificar la lógica de autenticación, siempre que se respete la interfaz esperada.
+
+### ADR-03 — Validación previa de las credenciales
+
+**Requisitos asociados:** RS-01 y RS-02.
+
+**Pruebas asociadas:** TS-01 y TS-06.
+
+**Contexto:** El usuario puede introducir credenciales que incumplan las condiciones establecidas en el contrato de la API.
+
+**Decisión:** Validar las credenciales antes de enviar la petición al backend. Durante el registro se comprueba la política de contraseñas definida en el contrato. Durante el inicio de sesión se comprueba que los campos obligatorios no estén vacíos, sin exigir de nuevo la política de creación de contraseñas.
+
+**Justificación:** Rechazar entradas inválidas de forma temprana y aplicar defensa en profundidad. La distinción entre registro e inicio de sesión evita bloquear a usuarios legítimos cuyas contraseñas se hayan creado bajo una política anterior.
+
+**Consecuencias:** Se reducen las peticiones innecesarias y se facilita la gestión de errores. Las validaciones del cliente complementan las del backend, pero no las sustituyen.
+
+### ADR-04 — Centralización de las comunicaciones seguras
+
+**Requisito asociado:** RS-03.
+
+**Prueba asociada:** TS-02.
+
+**Contexto:** Las operaciones de autenticación transmiten información sensible que no debe enviarse mediante comunicaciones sin cifrar.
+
+**Decisión:** Centralizar las comprobaciones de las peticiones en `SecureHttpClient`. Se exige que la URL utilice HTTPS, contenga una autoridad no vacía y que el endpoint sea una ruta relativa. Si alguna de estas condiciones no se cumple, se genera una excepción `ContratoError` con el código `INSECURE_TRANSPORT` y no se envía la petición.
+
+Durante la refactorización se ha separado la construcción de la URL en el método `_build_url` y se ha incorporado una postcondición mediante `@ensure` de la biblioteca `icontract`. Esta comprueba que la URL resultante utiliza HTTPS y contiene una autoridad no vacía, como complemento a las validaciones explícitas.
+
+**Justificación:** Aplicar el principio de seguridad ante fallos, rechazando por defecto las peticiones que no cumplan las condiciones de comunicación establecidas. Centralizar este control evita duplicar las validaciones en cada operación de autenticación.
+
+**Consecuencias:** Se facilita la reutilización de los controles de seguridad y su mantenimiento. La validación del esquema HTTPS no garantiza por sí sola la seguridad de TLS, que deberá comprobarse con el transporte definitivo.
+
+### ADR-05 — Establecimiento de sesión condicionado a una autenticación válida
+
+**Requisitos asociados:** RF-04 y RS-07.
+
+**Pruebas asociadas:** TF-02 y TS-03.
+
+**Contexto:** El componente cliente recibe diferentes respuestas del backend durante el proceso de autenticación. No todas ellas deben dar lugar al establecimiento de una sesión.
+
+**Decisión:** Delegar en `SessionManager` la creación de una nueva sesión únicamente cuando se recibe una respuesta HTTP 200 y los datos cumplen la estructura esperada. Ante una respuesta HTTP 401 se devuelve un resultado de autenticación fallida con el código `AUTH_INVALID_CREDENTIALS`. Las respuestas fallidas o inesperadas no establecen una nueva sesión.
+
+**Justificación:** Evitar que el cliente considere autenticado a un usuario sin haber recibido una respuesta satisfactoria y válida del backend, aplicando el principio de seguridad ante fallos.
+
+**Consecuencias:** Se reduce el riesgo de establecer estados de autenticación incorrectos y se facilita la gestión diferenciada de respuestas válidas, credenciales incorrectas y errores inesperados.
+
+### ADR-06 — Almacenamiento del access token en memoria volátil
+
+**Requisito asociado:** RS-04.
+
+**Prueba asociada:** TS-05.
+
+**Contexto:** El almacenamiento de tokens de acceso en mecanismos de almacenamiento del navegador puede aumentar su exposición y prolongar su disponibilidad más allá del tiempo necesario.
+
+**Decisión:** Conservar el access token exclusivamente en memoria mediante `SessionManager`, sin utilizar `localStorage` ni `sessionStorage`. Para el refresh token, el contrato establece el uso de una cookie con los atributos `HttpOnly`, `Secure` y `SameSite=Strict`, gestionada por el backend y el navegador.
+
+**Justificación:** Reducir la exposición del token de acceso y evitar su almacenamiento persistente. El uso de una cookie `HttpOnly` para el refresh token impide su lectura directa desde JavaScript.
+
+**Consecuencias:** El estado de autenticación local se pierde al reiniciar el componente. La recuperación de la sesión dependerá del mecanismo de renovación establecido en el contrato. Esta medida no elimina por sí sola los riesgos asociados a ataques XSS.
+
+### ADR-07 — Eliminación del estado de sesión durante el logout
+
+**Requisito asociado:** RS-08.
+
+**Prueba asociada:** TS-04.
+
+**Contexto:** Tras cerrar sesión, el cliente no debe continuar utilizando el token de acceso almacenado.
+
+**Decisión:** Enviar la petición de cierre de sesión al backend incluyendo la cabecera anti-CSRF `X-Requested-With: PWA`. Tras recibir una respuesta HTTP 204, eliminar el token de acceso mediante `SessionManager`.
+
+**Justificación:** Mantener la coherencia entre el cierre de sesión confirmado por el backend y el estado de autenticación del cliente.
+
+**Consecuencias:** Tras un cierre de sesión exitoso, el componente deja de considerar al usuario autenticado. La revocación del refresh token corresponde al backend. Queda pendiente revisar el comportamiento ante errores de comunicación durante el cierre de sesión.
+
+### ADR-08 — Centralización de la gestión de incumplimientos del contrato
+
+**Contexto:** Las diferentes clases del componente pueden detectar incumplimientos de los requisitos de seguridad que deben gestionarse de manera consistente.
+
+**Decisión:** Definir una excepción propia, `ContratoError`, y centralizar los códigos de error en el módulo `errores.py`. Cada excepción dispone de un código identificativo independiente de su mensaje descriptivo.
+
+**Justificación:** Evitar el uso indiscriminado de excepciones genéricas, facilitar la identificación de los incumplimientos de seguridad y proporcionar un mecanismo uniforme de gestión de errores.
+
+**Consecuencias:** Se mejora la mantenibilidad del componente y se facilita la implementación de pruebas de seguridad que comprueban los códigos de error sin depender del contenido exacto de los mensajes descriptivos.
+
+### Limitaciones
+
+La seguridad de las conexiones TLS reales, la validación de certificados, el tratamiento de redirecciones, la gestión de cookies, la protección CSRF efectiva y la renovación de sesiones deberán verificarse durante la integración de la PWA con el backend. Las comprobaciones del cliente no sustituyen la autenticación ni la autorización realizadas en el servidor.
+
+## 5. Conclusiones sobre la experiencia con S-TDD
 
 - **Seguridad desde el diseño:** Escribir los tests de seguridad (`TS-01` a `TS-06`) antes de la implementación obligó a definir precondiciones y postcondiciones claras (validación previa al transporte, rechazo de HTTP, ausencia de persistencia en `localStorage`/`sessionStorage`).
 - **Trabajo por pares / rotación de roles:** Separar la autoría del test (`RED`), la implementación mínima (`GREEN`) y la refactorización (`REFACTOR`) permitió detectar incoherencias de contrato de forma temprana (por ejemplo, nombres de campos en el JSON de login o validación de endpoints en `SecureHttpClient`).
