@@ -1,0 +1,7 @@
+"""Rutas y cabecera exigidas por el contrato de autenticación de BeSo."""
+REGISTER_ENDPOINT = "/api/v1/auth/register"
+LOGIN_ENDPOINT = "/api/v1/auth/login"
+LOGOUT_ENDPOINT = "/api/v1/auth/logout"
+REFRESH_ENDPOINT = "/api/v1/auth/refresh"
+CSRF_HEADER = "X-Requested-With"
+CSRF_VALUE = "PWA"
