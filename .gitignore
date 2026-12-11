@@ -1,6 +1,2 @@
-tests/autenticacion/__pycache__/*
-tests/autenticacion/auth/__pycache__/*
-tests/autenticacion/__pycache__/*
-/tests/autenticacion/__pycache__
-/tests/autenticacion/__pycache__
-/tests/autenticacion/auth/__pycache__
+src/auth/__pycache__/
+tests/auth/__pycache__/
