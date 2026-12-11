@@ -6,6 +6,7 @@ from auth.errores import (
     ContratoError,
     INVALID_AUTH_RESPONSE,
     PASSWORD_POLICY_VIOLATION,
+    EMPTY_CREDENTIALS,
 )
 from auth.session import SessionManager
 
@@ -65,6 +66,25 @@ def validate_register_password(
         )
 
 
+def validate_login_credentials(identifier: str, password: str) -> None:
+    """Rechaza credenciales de login vacías antes de enviar la petición (RS-02).
+
+    Debe poder recibir valores vacíos (o no válidos) para rechazarlos de forma
+    explícita, por lo que no impone precondición sobre su entrada. Solo exige
+    que ambos campos tengan contenido: en login NO se aplican las reglas de
+    complejidad del registro, eso lo decide el Backend.
+    """
+    if not isinstance(identifier, str) or not identifier:
+        raise ContratoError(
+            EMPTY_CREDENTIALS,
+            "El identificador no puede estar vacío.",
+        )
+    if not isinstance(password, str) or not password:
+        raise ContratoError(
+            EMPTY_CREDENTIALS,
+            "La contraseña no puede estar vacía.",
+        )
+
 @dataclass
 class LoginResult:
     success: bool
@@ -73,7 +93,7 @@ class LoginResult:
 
 class AuthService:
 
-    def _init_(self, http_client, session_manager=None):
+    def __init__(self, http_client, session_manager=None):
         self.http_client = http_client
         self.session_manager = (
             session_manager
@@ -93,6 +113,9 @@ class AuthService:
         return self.http_client.post("/api/v1/auth/register", json=payload)
 
     def login(self, identifier, password):
+        """Valida que las credenciales no estén vacías y envía el login."""
+        # Precondición de la construcción de la petición: campos no vacíos.
+        validate_login_credentials(identifier=identifier, password=password)
         response = self.http_client.post(
             "/api/v1/auth/login",
             json={
