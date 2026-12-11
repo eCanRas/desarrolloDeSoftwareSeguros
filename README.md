@@ -36,7 +36,6 @@ desarrolloDeSoftwareSeguros/
 │       ├── errores.py                                # Códigos de error y excepción ContratoError
 │       ├── SecureHttpClient.py                       # Cliente/proxy HTTPS (RS-03)
 │       ├── service.py                                # AuthService y validación de registro/login
-│       ├── service_refactor.py                       # Versión refactorizada de AuthService (icontract)
 │       └── session.py                                # SessionManager en memoria volátil (RS-04)
 └── tests/
     └── auth/

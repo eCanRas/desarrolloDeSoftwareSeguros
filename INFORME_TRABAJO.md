@@ -50,6 +50,8 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 - Preparación de la estructura inicial de archivos de pruebas y mocks ([backend_mock.py](tests/autenticacion/mocks/backend_mock.py)) y revisión de la definición de tests S-TDD.
 - **TS-03 (`RED`):** Desarrollo del test [test_ts03_rechazo_autenticacion_fallida.py](tests/autenticacion/test_ts03_rechazo_autenticacion_fallida.py) verificando que un `401` no crea sesión ni escribe en el almacenamiento del navegador.
 - **TS-04 y TS-06 (revisión):** Comprobación de que la implementación supera ambos tests, sin necesidad de cambios.
+- **Análisis estático (`REFACTOR`):** Análisis de `src/auth` con SonarQube for IDE y Bandit, corrección de los avisos `S6353` y `S5869` en [service.py](src/auth/service.py) y [service_refactor.py](src/auth/service_refactor.py) (archivo antiguo), y revisión del falso positivo `B105` en [errores.py](src/auth/errores.py) (véase el apartado 5).
+- **Unificación de `AuthService` (`REFACTOR`):** Integración de `service_refactor.py` en [service.py](src/auth/service.py), con una postcondición `@ensure` en `login()` que garantiza que un login fallido no establece una sesión nueva.
 
 ### JMFrz
 - **TF-01 (`RED` + `GREEN`):** Creación del test [test_tf01_construccion_json.py](tests/autenticacion/test_tf01_construccion_json.py) y ajuste de `AuthService.login()` para construir el payload `{"identifier", "password"}` hacia `/api/v1/auth/login`.
