@@ -1,178 +1,106 @@
-# Justificación de Principios y Patrones aplicados
+# Práctica 9 — Aplicación de principios y patrones de diseño seguro
 
-Análisis del código ya desarrollado (`SecureHttpClient`, `SessionManager` y el módulo de
-`AuthService` / validación de contraseñas) e identificación de los principios SOLID, los
-principios de seguridad y los patrones de diseño y seguridad presentes en él.
+## 1. Objetivo
 
----
+A partir del componente cliente de autenticación desarrollado mediante S-TDD en la práctica 8, se mejora su diseño para separar responsabilidades, definir interfaces explícitas y centralizar el control de las peticiones de autenticación. Se mantienen los requisitos funcionales y de seguridad ya definidos en el contrato de BeSo.
 
-## 1. Principios SOLID
+## 2. Principios SOLID
 
-### 1.1. SRP — Principio de Responsabilidad Única
-Cada componente tiene una única razón para cambiar:
+### 2.1. SRP — Principio de responsabilidad única
 
-- `SecureHttpClient` se ocupa **solo** del transporte HTTPS.
-- `SessionManager` se ocupa **solo** del *access token* en memoria.
-- `AuthService` se ocupa **solo** del registro y la autenticación.
-- La validación está troceada en funciones de misión única: `_validate_password_rules`
-  (reglas de complejidad), `_validate_forbidden_fragments` (que la contraseña no contenga
-  el email ni el usuario) y `_extract_error_code` (parsear el código de error de la respuesta).
+**Situación inicial:** `service.py` concentraba la coordinación de las operaciones y las reglas de validación de contraseñas y credenciales. La unificación de `AuthService` realizada al finalizar la práctica 8 ya había consolidado sus operaciones y la postcondición del login.
 
-> **Justificación:** cada clase y función tiene una responsabilidad clara y una única razón
-> para cambiar, lo que facilita el mantenimiento y las pruebas de forma aislada.
+**Aplicación:** Se extraen las validaciones al módulo `validators.py` y se conserva una única implementación de `AuthService` en `service.py`. Se parte de la versión unificada por el grupo, sin volver a crear `service_refactor.py`. Se mantienen las reglas de validación y las firmas públicas de registro, login y logout. `AuthService` coordina las operaciones, `SecureHttpClient` comprueba las condiciones de la URL, `SessionManager` mantiene el estado local de sesión y `AuthApiProxy` aplica las restricciones propias de las operaciones de autenticación.
 
-### 1.2. DIP — Principio de Inversión de Dependencias
-Ni `AuthService` ni `SecureHttpClient` dependen de una librería HTTP concreta: reciben
-`http_client: Any` por el constructor y lo usan únicamente a través de su método `.post()`
-(abstracción por *duck typing*). Lo mismo ocurre con `session_manager`, que se inyecta en
-`AuthService` (y, si no se proporciona, se crea uno por defecto).
+**Justificación:** Los cambios en la política de contraseñas no requieren modificar la coordinación de las operaciones. Las validaciones pueden probarse de forma independiente y desaparece la duplicación de la lógica del servicio.
 
-```python
-def __init__(self, http_client: Any, session_manager: SessionManager | None = None):
-    self.http_client = http_client
-    self.session_manager = session_manager if session_manager is not None else SessionManager()
+**Verificación:** Se conservan TS-01 y TS-06 y se añaden pruebas aisladas en `test_p9_validators.py`. Las pruebas de composición comprueban que la fábrica construye el servicio con el proxy y el cliente HTTPS.
+
+### 2.2. DIP — Principio de inversión de dependencias
+
+**Situación inicial:** Las dependencias se recibían mediante los constructores, pero la interfaz del cliente HTTP no estaba expresada de forma explícita.
+
+**Aplicación:** Se definen los protocolos `ApiClient`, `HttpTransport` y `HttpResponse` en `interfaces.py`. `AuthService` y `AuthApiProxy` dependen de la abstracción `ApiClient`, mientras que `SecureHttpClient` depende de `HttpTransport`. Se distingue así entre las rutas relativas de la API y las URLs absolutas del transporte de red.
+
+**Justificación:** La lógica de autenticación no necesita conocer la biblioteca HTTP utilizada. Los componentes pueden sustituirse por implementaciones compatibles o por objetos simulados sin cambiar el código del servicio. Los protocolos describen la interfaz esperada y facilitan el análisis estático; no garantizan por sí solos la seguridad del objeto inyectado.
+
+**Verificación:** Las pruebas de la práctica 8 mantienen la inyección de dependencias mediante mocks. Las nuevas pruebas del proxy y de composición comprueban que las dependencias reciben las llamadas esperadas.
+
+## 3. Principios de seguridad
+
+### 3.1. Seguridad ante fallos por defecto — Fail-safe defaults
+
+**Situación inicial:** `SecureHttpClient` rechazaba comunicaciones que no cumplieran las condiciones de HTTPS. Sin embargo, no existía un control común sobre las rutas de autenticación ni sobre la cabecera exigida en las operaciones basadas en cookies.
+
+**Aplicación:** Se añade `AuthApiProxy`, que admite únicamente los cuatro endpoints definidos para registro, login, renovación y logout. Las rutas no contempladas en el contrato se rechazan antes de invocar el cliente delegado. En las operaciones de renovación y logout se exige la cabecera `X-Requested-With: PWA`. También se rechazan cabeceras duplicadas con distinta capitalización.
+
+**Justificación:** Las peticiones que no cumplen las condiciones previstas no llegan al transporte. Los códigos `AUTH_ENDPOINT_NOT_ALLOWED` e `INVALID_CSRF_HEADER` permiten distinguir estos incumplimientos locales de los errores devueltos por el servidor.
+
+**Verificación:** `test_p9_proxy.py` comprueba el rechazo de rutas no permitidas y de operaciones basadas en cookies sin la cabecera válida, verificando que el cliente delegado no recibe ninguna llamada.
+
+### 3.2. Mediación de peticiones en el cliente
+
+**Situación inicial:** El constructor de `AuthService` permitía inyectar directamente un cliente HTTP. La aplicación de las validaciones dependía de que el servicio estuviera correctamente configurado.
+
+**Aplicación:** Se incorpora la función `create_auth_service` en `factory.py` como punto común de composición para el uso normal del componente. Esta función configura el proxy de autenticación y el cliente HTTPS antes de proporcionar el servicio.
+
+Todas las peticiones emitidas a través de este servicio compuesto atraviesan los controles del proxy y de `SecureHttpClient`. La comprobación de la ruta y de las condiciones de comunicación se realiza en cada petición.
+
+**Justificación:** Se reducen las posibilidades de omitir accidentalmente las validaciones al instanciar el servicio. Se conserva la inyección directa para las pruebas unitarias, por lo que la mediación se limita al flujo creado mediante la fábrica. No se afirma que exista mediación completa de todos los accesos del sistema.
+
+**Verificación:** `test_p9_composicion.py` comprueba el bloqueo de HTTP desde `AuthService` y la delegación correcta de las operaciones permitidas usando un transporte simulado.
+
+## 4. Patrón de diseño y seguridad
+
+### Proxy de protección aplicado al cliente de la API
+
+**Situación inicial:** El cliente HTTPS ya ejercía una función de intermediación, pero su interfaz de entrada utilizaba endpoints relativos y la del transporte subyacente utilizaba URLs absolutas. Tampoco existía una capa específica para filtrar las operaciones de autenticación.
+
+**Aplicación:** Se introduce `AuthApiProxy` como proxy de protección. El proxy y el cliente al que delega respetan la misma abstracción `ApiClient`. El proxy comprueba las rutas permitidas y la cabecera exigida para las operaciones basadas en cookies. Solo si supera estas comprobaciones delega la petición en `SecureHttpClient`, que construye y comprueba la URL antes de invocar el transporte.
+
+```mermaid
+flowchart TD
+    A[AuthService] --> P[AuthApiProxy]
+    P --> V{Ruta y cabecera permitidas}
+    V -- No --> E[ContratoError]
+    V -- Sí --> S[SecureHttpClient]
+    S --> T{URL HTTPS y endpoint válidos}
+    T -- No --> E
+    T -- Sí --> H[Transporte HTTP]
+    H --> B[Backend de autenticación]
 ```
 
-> **Justificación:** dependemos de una abstracción (un cliente con `.post`), no de una
-> implementación concreta, aplicando además inyección de dependencias en los constructores.
+**Participantes del patrón:** `AuthService` actúa como cliente, `ApiClient` define la interfaz común, `AuthApiProxy` es el proxy y `SecureHttpClient` es el objeto delegado. La función `create_auth_service` compone estos participantes.
 
-### 1.3. OCP — Principio Abierto/Cerrado
-Gracias a la inyección anterior, el comportamiento se puede **extender** envolviendo el
-cliente real con `SecureHttpClient` **sin modificar** `AuthService`: se añade transporte
-seguro sin tocar el código existente.
+**Justificación:** Los controles de las operaciones de autenticación quedan separados de la construcción de URLs y de la lógica de negocio. El proxy es local al componente cliente y no autentica ni autoriza a los usuarios; esas responsabilidades siguen perteneciendo al backend. Por ello, se trata de una adaptación del proxy de protección al diseño de BeSo, no de un gateway de autenticación del servidor.
 
-> **Justificación:** el módulo queda abierto a extensión (nuevos clientes/transportes) y
-> cerrado a modificación.
->
-> *Nota de alcance:* este principio se apoya en la parte del cliente HTTP. La validación de
-> contraseñas no es OCP puro (añadir una regla implica editar `_validate_password_rules`).
+**Verificación:** Las pruebas aisladas del proxy comprueban tanto las operaciones permitidas como las rechazadas. Las pruebas de composición verifican el encadenamiento de las clases y la conservación del contenido de las peticiones.
 
-### 1.4. LSP e ISP (apoyo adicional)
-- **LSP (Sustitución de Liskov):** `SecureHttpClient` es sustituible en cualquier punto que
-  espere un cliente con `.post()`, respetando su contrato.
-- **ISP (Segregación de interfaces):** de ese cliente solo se utiliza `.post()`, una
-  interfaz mínima, sin obligar a implementar métodos innecesarios.
+## 5. Diseño por Contrato como técnica complementaria
 
----
+Se conserva la implementación unificada de `AuthService` y el contrato de conservación del token previo incorporado por el grupo. La práctica 9 separa la validación del registro y del login y formaliza las interfaces sin perder las funcionalidades existentes. La precondición de `_build_login_payload` exige credenciales no vacías después de las validaciones explícitas. Se mantiene `snapshot` con el nombre `token_previo` para verificar que un login fallido no modifica el estado anterior. Se amplía la postcondición para comprobar también que un login satisfactorio deja una sesión local.
 
-## 2. Principios de Seguridad
+La postcondición de `logout` comprueba que no queda un token en memoria cuando la operación termina correctamente. También se conserva la postcondición de `SecureHttpClient` sobre la URL construida.
 
-### 2.1. A prueba de fallos por defecto (*fail-safe defaults*)
-El estado por defecto es siempre el seguro:
+Los contratos complementan las validaciones explícitas, pero no sustituyen los controles de seguridad. Las excepciones de los nuevos contratos utilizan mensajes fijos y códigos definidos en `errores.py`, sin incorporar el contenido de las credenciales ni de los tokens.
 
-- `login()` **no abre sesión** si las credenciales son inválidas: devuelve
-  `LoginResult(success=False)` y la postcondición `@ensure` garantiza
-  `result.success or not self.session_manager.is_authenticated()`.
-- `SessionManager` arranca con `_access_token = None` (sin sesión por defecto).
-- `SecureHttpClient` **rechaza por defecto** cualquier URL que no sea HTTPS válida
-  (`ContratoError(INSECURE_TRANSPORT)`).
-- `_extract_error_code` devuelve un **código por defecto seguro** si no puede parsear la respuesta.
+## 6. Verificación y trazabilidad
 
-> **Justificación:** ante el error o la duda, el sistema queda en el estado más restrictivo
-> (sin sesión, petición rechazada), nunca en uno permisivo.
+| Mejora | Evidencia en el código | Pruebas |
+| --- | --- | --- |
+| SRP | `validators.py` y servicio único | TS-01, TS-06, `test_p9_validators.py` |
+| DIP | `interfaces.py` e inyección de dependencias | Suite anterior y pruebas de composición |
+| Seguridad ante fallos | `AuthApiProxy.post` y `SecureHttpClient.post` | TS-02, `test_p9_proxy.py` |
+| Mediación local | `create_auth_service` | `test_p9_composicion.py` |
+| Proxy de protección | `AuthApiProxy` y `ApiClient` | `test_p9_proxy.py`, `test_p9_composicion.py` |
+| Contratos de sesión | `service.py` | TS-03, TS-04, `test_p9_composicion.py` |
 
-### 2.2. Mediación completa (*complete mediation*)
-Cada `post()` pasa por `_build_url`, que **revalida HTTPS y el endpoint en todas y cada una
-de las llamadas** (no se cachea la decisión), y la postcondición `@ensure` de `_build_url`
-vuelve a comprobar que la URL construida es HTTPS. Además, `process_auth_response` valida
-todos los campos del contrato cada vez antes de guardar el token.
+### Resultados
 
-```python
-@ensure(lambda result: _is_https_url(result),
-        error=lambda: ContratoError(INSECURE_TRANSPORT, "La URL construida debe utilizar HTTPS."))
-def _build_url(self, endpoint: str) -> str:
-    self._validate_https_url(self.base_url)
-    self._validate_endpoint(endpoint)
-    return self.base_url.rstrip("/") + endpoint
-```
+La comprobación aislada de las nuevas validaciones y del proxy ha obtenido 9 pruebas superadas en un entorno de revisión. La ejecución de la suite completa con `icontract`, el análisis final con Bandit y SonarQube y las capturas correspondientes deben completarse en el repositorio del grupo antes de la entrega.
 
-> **Justificación:** cada acceso se verifica en el momento de producirse, sin confiar en
-> comprobaciones anteriores.
+## 7. Limitaciones
 
-### 2.3. Mínimo privilegio (*least privilege*)
-`SessionManager` recibe `local_storage` y `session_storage` pero **deliberadamente no guarda
-referencia a ellos**, para impedir estructuralmente cualquier escritura en almacenamiento
-web; el token vive únicamente en memoria volátil.
+La seguridad de las conexiones TLS reales, la validación de certificados, el tratamiento de redirecciones, la gestión de cookies, la protección CSRF efectiva y la renovación de sesiones deberán verificarse durante la integración de la PWA con el backend. Las comprobaciones del cliente no sustituyen la autenticación ni la autorización realizadas en el servidor.
 
-```python
-def __init__(self, local_storage=None, session_storage=None):
-    _ = (local_storage, session_storage)   # no se retienen referencias
-    self._access_token: str | None = None
-```
-
-> **Justificación:** el componente no retiene más capacidades de las estrictamente
-> necesarias; al no conservar el almacenamiento, no puede persistir el token aunque quisiera.
-
-### 2.4. Economía de mecanismos (*economy of mechanism*)
-Diseño mínimo y simple: `SecureHttpClient` es un *wrapper* fino, `SessionManager` mantiene
-un único atributo de estado y la validación se compone de funciones pequeñas y legibles.
-
-> **Justificación:** a menor complejidad, menor superficie de ataque y menos errores.
-
-### 2.5. Trazabilidad / registro (apoyo parcial)
-No hay *logging* explícito, pero el uso de **códigos de error estructurados**
-(`PASSWORD_POLICY_VIOLATION`, `INSECURE_TRANSPORT`, `INVALID_AUTH_RESPONSE`,
-`SESSION_CONTRACT_VIOLATION`) aporta trazabilidad de las violaciones.
-
-> **Justificación:** las violaciones del contrato quedan identificadas con un código
-> concreto, lo que facilita su detección y seguimiento.
->
-> *Nota de alcance:* es un apoyo a la trazabilidad, no un registro de eventos completo.
-
----
-
-## 3. Patrones de Diseño y Seguridad
-
-### 3.1. Secure Proxy for API (patrón principal)
-`SecureHttpClient` es un **proxy de protección**: se interpone delante del cliente HTTP real,
-valida y filtra la petición (exige HTTPS, valida el endpoint y construye la URL) y solo
-entonces la redirige al servicio.
-
-```python
-def post(self, endpoint, json=None, headers=None, **kwargs):
-    url = self._build_url(endpoint)       # validación/filtrado
-    if json is not None:    kwargs["json"] = json
-    if headers is not None: kwargs["headers"] = headers
-    return self.http_client.post(url, **kwargs)   # redirección al servicio real
-```
-
-> **Justificación:** coincide con la definición del enunciado: un proxy que autentica/filtra
-> las peticiones de forma apropiada al contexto antes de redirigirlas a un servicio concreto.
-
-### 3.2. Diseño por Contrato (*Design by Contract*)
-Mediante `icontract` se declaran **precondiciones** (`@require`, p. ej. que `email` y
-`password` sean `str` en `login`) y **postcondiciones** (`@ensure`, p. ej. que la URL
-construida sea HTTPS, o que no quede sesión abierta si el login falla).
-
-> **Justificación:** se defienden activamente los invariantes del sistema, reforzando la
-> robustez y la seguridad.
-
-### 3.3. Strategy (vía inyección de dependencias)
-Al inyectar `http_client` (y `session_manager`), se puede cambiar la forma de realizar la
-petición de manera transparente para quien usa `AuthService`, que es la idea de Strategy:
-distintos métodos de hacer algo de forma transparente a quien lo consume.
-
-> **Justificación:** la inyección habilita la sustitución de estrategias de transporte/sesión
-> sin que cambie el código cliente.
-
-### 3.4. Otros elementos de apoyo
-- **Value object:** `LoginResult` (dataclass) encapsula el resultado del login de forma clara.
-- **Guard clauses:** validaciones tempranas en `_validate_endpoint`, `_validate_https_url` y
-  `process_auth_response` que cortan el flujo ante entradas no válidas.
-
----
-
-## 4. Avisos de coherencia (antes de la entrega)
-
-1. **`clear_session()` tiene el cuerpo en `pass`** pero su *docstring* afirma que elimina el
-   token de memoria. En realidad no borra nada. Si se apoya el argumento de *fail-safe* o
-   *mínimo privilegio* en la gestión de sesión, conviene ser consciente de esto (lo coherente
-   sería `self._access_token = None`).
-
-2. **No forzar principios.** Con SRP, DIP, *fail-safe defaults*, mediación completa, mínimo
-   privilegio, Secure Proxy y Design by Contract hay material sólido de sobra. Afirmaciones
-   débiles (OCP en las reglas, "registro de compromiso" como tal, o Secure Strategy Factory)
-   restan credibilidad.
-
-3. **Secure Strategy Factory NO está implementado** en el código. No debe justificarse como
-   presente; en todo caso, se menciona como posible ampliación.
+La URL base debe proceder de una configuración de confianza. El cliente no valida criptográficamente el JWT ni comprueba su expiración efectiva. La presencia de un token en memoria representa únicamente el estado local de la sesión. La validación de la respuesta de autenticación es estructural y parcial, y el comportamiento ante errores de comunicación durante el logout conserva el de la práctica anterior.
