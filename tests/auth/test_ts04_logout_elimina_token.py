@@ -38,10 +38,10 @@ class TestTS04EliminacionTokenLogout(unittest.TestCase):
         self.session.process_auth_response(AUTH_RESPONSE_EXITO)
 
         # Se instancia AuthService exactamente con la firma que ya tiene en service.py
-        self.service = AuthService(http_client=self.http_client)
-        # Si AuthService guarda su propio SessionManager en un atributo (ej. self.service.session),
-        # puedes asignarlo aquí sin cambiar el constructor:
-        self.service.session = self.session
+        self.service = AuthService(
+            http_client=self.http_client,
+            session_manager=self.session
+        )
 
     def test_logout_elimina_token(self):
         # Estado inicial antes del logout (Tabla TS-04)
