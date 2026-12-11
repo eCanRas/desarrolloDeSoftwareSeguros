@@ -22,9 +22,9 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 | **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | - |
 | **TS-02** | Rechazo de comunicaciones HTTP (`RS-03`) | PabloE | Antonio Trujillo Reino | Eduardo Cantero (validación de URL/endpoint y casos borde) y PabloE (`@ensure` con `icontract`) |
 | **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino |
-| **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | — |
+| **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | Ignacio Prieto Orozco | Ignacio Prieto Orozco | — |
 | **TS-05** | Almacenamiento seguro del token en memoria (`RS-04`) | Eduardo Cantero | Eduardo Cantero | fervm139 (postcondición del contrato en `process_auth_response`) |
-| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | — |
+| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | Ignacio Prieto Orozco |
 
 ---
 
@@ -54,8 +54,9 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 - **TF-01 (`RED` + `GREEN`):** Creación del test [test_tf01_construccion_json.py](tests/autenticacion/test_tf01_construccion_json.py) y ajuste de `AuthService.login()` para construir el payload `{"identifier", "password"}` hacia `/api/v1/auth/login`.
 - **TF-02 (`RED` + `GREEN`):** Creación del test [test_tf02_login_exitoso.py](tests/autenticacion/test_tf02_login_exitoso.py) e implementación del procesamiento de respuestas `200 OK` en [service.py](src/auth/service.py) y [session.py](src/auth/session.py).
 
-### dabuten
-- **TS-04 (`RED`):** Desarrollo del test [test_ts04_logout_elimina_token.py](tests/autenticacion/test_ts04_logout_elimina_token.py) verificando la petición `POST /api/v1/auth/logout` con cabecera anti-CSRF `X-Requested-With: PWA` y la limpieza del token en memoria.
+### Ignacio Prieto Orozco
+- **TS-04 (`RED` + `GREEN`):** Desarrollo del test [test_ts04_logout_elimina_token.py](tests/autenticacion/test_ts04_logout_elimina_token.py) verificando la petición `POST /api/v1/auth/logout` con cabecera anti-CSRF `X-Requested-With: PWA` y la limpieza del token en memoria.
+- **TS-06 (`REFACTOR`):** Reinicio del mock del cliente HTTP (reset_mock()) en cada iteración de subTest para garantizar el aislamiento entre casos de prueba.
 
 ### fervm139
 - **TS-06 (`RED`):** Creación del test de rechazo de credenciales vacías ([test_ts6_rechazo_credenciales_vacios.py](tests/autenticacion/test_ts6_rechazo_credenciales_vacios.py)).
