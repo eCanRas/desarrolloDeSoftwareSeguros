@@ -24,7 +24,7 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 | **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino                                                                        |
 | **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | Revisado por David Fernández Moreno (sin cambios necesarios)                                                                                              |
 | **TS-05** | Almacenamiento seguro del token en memoria (`RS-04`) | Eduardo Cantero | Eduardo Cantero | fervm139 (postcondición del contrato en `process_auth_response`)                              |
-| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | Revisado por David Fernández Moreno (sin cambios necesarios)                                                                                              |
+| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | fervm139 | Revisado por David Fernández Moreno (sin cambios necesarios)                                                                                              |
 
 ---
 
@@ -62,6 +62,7 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 
 ### fervm139
 - **TS-06 (`RED`):** Creación del test de rechazo de credenciales vacías ([test_ts6_rechazo_credenciales_vacios.py](tests/autenticacion/test_ts6_rechazo_credenciales_vacios.py)).
+- **TS-06 (`GREEN`):** Implementación de `validate_login_credentials()` en [service.py](src/auth/service.py) y llamada desde `AuthService.login()` antes de enviar la petición, rechazando `identifier` o `password` vacíos con `ContratoError(EMPTY_CREDENTIALS)` sin llamar al cliente HTTP. Incorporación del código de error `EMPTY_CREDENTIALS` en [errores.py](src/auth/errores.py). Ajuste del mock de `setUp` en el test para devolver una respuesta `200` válida (como en TF-01). Corrección de `AuthService.__init__` (estaba escrito como `_init_`, lo que impedía instanciar el servicio).
 - **TS-05 (`REFACTOR`):** Incorporación de la postcondición explícita del contrato en `SessionManager.process_auth_response()` dentro de [session.py](src/auth/session.py).
 
 ---
@@ -216,4 +217,4 @@ El aviso se debe a que el nombre de la constante `PASSWORD_POLICY_VIOLATION` con
 
 - **Seguridad desde el diseño:** Escribir los tests de seguridad (`TS-01` a `TS-06`) antes de la implementación obligó a definir precondiciones y postcondiciones claras (validación previa al transporte, rechazo de HTTP, ausencia de persistencia en `localStorage`/`sessionStorage`).
 - **Trabajo por pares / rotación de roles:** Separar la autoría del test (`RED`), la implementación mínima (`GREEN`) y la refactorización (`REFACTOR`) permitió detectar incoherencias de contrato de forma temprana (por ejemplo, nombres de campos en el JSON de login o validación de endpoints en `SecureHttpClient`).
-- **Puntos abiertos detectados:** Quedan pendientes de completar `AuthService.logout()` (para `TS-04`), la validación de credenciales vacías en `AuthService.login()` (para `TS-06`), y la unificación definitiva de `service.py` y `service_refactor.py` junto con la instalación de `icontract` en el entorno virtual.
+- **Puntos abiertos detectados:** Quedan pendientes de completar `AuthService.logout()` (para `TS-04`) y la unificación definitiva de `service.py` y `service_refactor.py` junto con la instalación de `icontract` en el entorno virtual.
