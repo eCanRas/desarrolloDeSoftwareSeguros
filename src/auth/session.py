@@ -63,4 +63,4 @@ class SessionManager:
 
     def clear_session(self) -> None:
         """Elimina el access token de la memoria volátil."""
-        pass
+        self._access_token = None
