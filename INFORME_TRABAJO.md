@@ -15,16 +15,16 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 
 ## 2. Trazabilidad S-TDD por prueba
 
-| Prueba | Objetivo | Test (`RED`) | Implementación (`GREEN`) | Refactorización / Mejora (`REFACTOR`) |
-|---|---|---|---|---|
-| **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | JMFrz | JMFrz (`test_tf01_construccion_json.py`, `src/auth/service.py`) |
-| **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | JMFrz | JMFrz | — |
-| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | - |
+| Prueba | Objetivo | Test (`RED`) | Implementación (`GREEN`) | Refactorización / Mejora (`REFACTOR`)                                                         |
+|---|---|---|---|-----------------------------------------------------------------------------------------------|
+| **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | JMFrz | JMFrz (`test_tf01_construccion_json.py`, `src/auth/service.py`)                               |
+| **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | JMFrz | JMFrz | —                                                                                             |
+| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | -                                                                                             |
 | **TS-02** | Rechazo de comunicaciones HTTP (`RS-03`) | PabloE | Antonio Trujillo Reino | Eduardo Cantero (validación de URL/endpoint y casos borde) y PabloE (`@ensure` con `icontract`) |
-| **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino |
-| **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | — |
-| **TS-05** | Almacenamiento seguro del token en memoria (`RS-04`) | Eduardo Cantero | Eduardo Cantero | fervm139 (postcondición del contrato en `process_auth_response`) |
-| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | — |
+| **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino                                                                        |
+| **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | Revisado por David Fernández Moreno (sin cambios necesarios)                                                                                              |
+| **TS-05** | Almacenamiento seguro del token en memoria (`RS-04`) | Eduardo Cantero | Eduardo Cantero | fervm139 (postcondición del contrato en `process_auth_response`)                              |
+| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | Revisado por David Fernández Moreno (sin cambios necesarios)                                                                                              |
 
 ---
 
@@ -49,6 +49,7 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 ### David Fernández Moreno
 - Preparación de la estructura inicial de archivos de pruebas y mocks ([backend_mock.py](tests/autenticacion/mocks/backend_mock.py)) y revisión de la definición de tests S-TDD.
 - **TS-03 (`RED`):** Desarrollo del test [test_ts03_rechazo_autenticacion_fallida.py](tests/autenticacion/test_ts03_rechazo_autenticacion_fallida.py) verificando que un `401` no crea sesión ni escribe en el almacenamiento del navegador.
+- **TS-04 y TS-06 (revisión):** Comprobación de que la implementación supera ambos tests, sin necesidad de cambios.
 
 ### JMFrz
 - **TF-01 (`RED` + `GREEN`):** Creación del test [test_tf01_construccion_json.py](tests/autenticacion/test_tf01_construccion_json.py) y ajuste de `AuthService.login()` para construir el payload `{"identifier", "password"}` hacia `/api/v1/auth/login`.
