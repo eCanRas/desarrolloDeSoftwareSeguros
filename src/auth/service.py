@@ -124,3 +124,20 @@ class AuthService:
 
         self.session_manager.process_auth_response(auth_response)
         return LoginResult(success=True)
+
+    def logout(self):
+        response = self.http_client.post(
+            "/api/v1/auth/logout",
+            headers={
+                "X-Requested-With": "PWA",
+            },
+        )
+
+        if response.status_code != 204:
+            raise ContratoError(
+                INVALID_AUTH_RESPONSE,
+                f"Unexpected logout response status: {response.status_code}",
+            )
+
+        self.session_manager.clear_session()
+
