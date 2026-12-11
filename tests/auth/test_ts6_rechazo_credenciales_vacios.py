@@ -48,6 +48,7 @@ class TestTS06RechazoCredencialesVacias(unittest.TestCase):
     def test_rechaza_credenciales_vacias_y_no_envia(self):
         for nombre, identifier, password in CASOS_VACIOS:
             with self.subTest(caso=nombre):
+                self.http_client.reset_mock()
                 # 2) Ejecutar login() con cada caso de credenciales vacías
                 # 3) Se produce el error de validación acordado
                 with self.assertRaises(ContratoError) as ctx:
