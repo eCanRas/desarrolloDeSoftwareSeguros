@@ -10,7 +10,6 @@ from auth.session import SessionManager
 LOGIN_ENDPOINT = "/auth/login"
 REGISTER_ENDPOINT = "/api/v1/auth/register"
 DEFAULT_INVALID_CREDENTIALS_CODE = "AUTH_INVALID_CREDENTIALS"
-LOGOUT_ENDPOINT = "/api/v1/auth/logout"
 
 MIN_PASSWORD_LENGTH = 12
 MAX_PASSWORD_LENGTH = 128
@@ -142,20 +141,3 @@ class AuthService:
             return LoginResult(success=False, error_code=error_code)
 
         raise NotImplementedError("Respuesta de login pendiente de implementar")
-
-    def logout(self):
-        response = self.http_client.post(
-            LOGOUT_ENDPOINT,
-            headers={
-                "X-Requested-With": "PWA",
-            },
-        )
-
-        if response.status_code != 204:
-            raise ContratoError(
-                INVALID_AUTH_RESPONSE,
-                f"Unexpected logout response status: {response.status_code}",
-            )
-
-        self.session_manager.clear_session()
-

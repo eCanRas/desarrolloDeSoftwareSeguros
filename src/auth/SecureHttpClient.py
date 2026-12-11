@@ -1,10 +1,10 @@
-
 from typing import Any
 from urllib.parse import urlparse
 
 from icontract import ensure
 
 from auth.errores import ContratoError, INSECURE_TRANSPORT
+from auth.interfaces import HttpResponse, HttpTransport
 
 
 def _is_https_url(url: str) -> bool:
@@ -16,7 +16,7 @@ def _is_https_url(url: str) -> bool:
 class SecureHttpClient:
     """Cliente HTTP que exige el esquema HTTPS en sus peticiones."""
 
-    def __init__(self, base_url: str, http_client: Any) -> None:
+    def __init__(self, base_url: str, http_client: HttpTransport) -> None:
         self.base_url = base_url
         self.http_client = http_client
 
@@ -27,7 +27,6 @@ class SecureHttpClient:
                 INSECURE_TRANSPORT,
                 "La URL debe ser una cadena HTTPS válida.",
             )
-
         if not _is_https_url(url):
             raise ContratoError(
                 INSECURE_TRANSPORT,
@@ -57,7 +56,6 @@ class SecureHttpClient:
         """Valida y construye la URL de destino."""
         self._validate_https_url(self.base_url)
         self._validate_endpoint(endpoint)
-
         return self.base_url.rstrip("/") + endpoint
 
     def post(
@@ -66,14 +64,11 @@ class SecureHttpClient:
         json: Any = None,
         headers: dict[str, str] | None = None,
         **kwargs: Any,
-    ) -> Any:
+    ) -> HttpResponse:
         """Construye y delega una petición POST mediante HTTPS."""
         url = self._build_url(endpoint)
-
         if json is not None:
             kwargs["json"] = json
-
         if headers is not None:
             kwargs["headers"] = headers
-
         return self.http_client.post(url, **kwargs)

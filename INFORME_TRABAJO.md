@@ -15,16 +15,16 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 
 ## 2. Trazabilidad S-TDD por prueba
 
-| Prueba | Objetivo | Test (`RED`) | Implementación (`GREEN`) | Refactorización / Mejora (`REFACTOR`) |
-|---|---|---|---|---|
-| **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | JMFrz | JMFrz (`test_tf01_construccion_json.py`, `src/auth/service.py`) |
-| **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | JMFrz | JMFrz | — |
-| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | - |
+| Prueba | Objetivo | Test (`RED`) | Implementación (`GREEN`) | Refactorización / Mejora (`REFACTOR`)                                                         |
+|---|---|---|---|-----------------------------------------------------------------------------------------------|
+| **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | — | — |
+| **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | — | JMFrz | — |
+| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | JMFrz |
 | **TS-02** | Rechazo de comunicaciones HTTP (`RS-03`) | PabloE | Antonio Trujillo Reino | Eduardo Cantero (validación de URL/endpoint y casos borde) y PabloE (`@ensure` con `icontract`) |
 | **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino |
-| **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | Ignacio Prieto Orozco | Ignacio Prieto Orozco | — |
+| **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | — |
 | **TS-05** | Almacenamiento seguro del token en memoria (`RS-04`) | Eduardo Cantero | Eduardo Cantero | fervm139 (postcondición del contrato en `process_auth_response`) |
-| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | Ignacio Prieto Orozco |
+| **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | — |
 
 ---
 
@@ -49,10 +49,14 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 ### David Fernández Moreno
 - Preparación de la estructura inicial de archivos de pruebas y mocks ([backend_mock.py](tests/autenticacion/mocks/backend_mock.py)) y revisión de la definición de tests S-TDD.
 - **TS-03 (`RED`):** Desarrollo del test [test_ts03_rechazo_autenticacion_fallida.py](tests/autenticacion/test_ts03_rechazo_autenticacion_fallida.py) verificando que un `401` no crea sesión ni escribe en el almacenamiento del navegador.
+- **TS-04 y TS-06 (revisión):** Comprobación de que la implementación supera ambos tests, sin necesidad de cambios.
+- **Análisis estático (`REFACTOR`):** Análisis de `src/auth` con SonarQube for IDE y Bandit, corrección de los avisos `S6353` y `S5869` en [service.py](src/auth/service.py) y `service_refactor.py` (archivo antiguo), y revisión del falso positivo `B105` en [errores.py](src/auth/errores.py) (véase el apartado 5).
+- **Unificación de `AuthService` (`REFACTOR`):** Integración de `service_refactor.py` en [service.py](src/auth/service.py), con una postcondición `@ensure` en `login()` que garantiza que un login fallido no establece una sesión nueva.
 
 ### JMFrz
-- **TF-01 (`RED` + `GREEN`):** Creación del test [test_tf01_construccion_json.py](tests/autenticacion/test_tf01_construccion_json.py) y ajuste de `AuthService.login()` para construir el payload `{"identifier", "password"}` hacia `/api/v1/auth/login`.
-- **TF-02 (`RED` + `GREEN`):** Creación del test [test_tf02_login_exitoso.py](tests/autenticacion/test_tf02_login_exitoso.py) e implementación del procesamiento de respuestas `200 OK` en [service.py](src/auth/service.py) y [session.py](src/auth/session.py).
+- **TF-01 (`RED`):** Creación del test [test_tf01_construccion_json.py](tests/auth/test_tf01_construccion_json.py), que verifica los campos y valores del JSON enviado al endpoint de login.
+- **TF-02 (`GREEN`):** Implementación del procesamiento de respuestas `200 OK` en [service.py](src/auth/service.py) y [session.py](src/auth/session.py), comprobado mediante [test_tf02_login_exitoso.py](tests/auth/test_tf02_login_exitoso.py).
+- **TS-01 (`REFACTOR`):** Refactorización de [test_ts01_rechazo_contrasenas_cortas.py](tests/auth/test_ts01_rechazo_contrasenas_cortas.py), manteniendo las comprobaciones del rechazo de contraseñas cortas y del caso válido de 12 caracteres.
 
 ### Ignacio Prieto Orozco
 - **TS-04 (`RED` + `GREEN`):** Desarrollo del test [test_ts04_logout_elimina_token.py](tests/autenticacion/test_ts04_logout_elimina_token.py) verificando la petición `POST /api/v1/auth/logout` con cabecera anti-CSRF `X-Requested-With: PWA` y la limpieza del token en memoria.
@@ -60,6 +64,7 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 
 ### fervm139
 - **TS-06 (`RED`):** Creación del test de rechazo de credenciales vacías ([test_ts6_rechazo_credenciales_vacios.py](tests/autenticacion/test_ts6_rechazo_credenciales_vacios.py)).
+- **TS-06 (`GREEN`):** Implementación de `validate_login_credentials()` en [service.py](src/auth/service.py) y llamada desde `AuthService.login()` antes de enviar la petición, rechazando `identifier` o `password` vacíos con `ContratoError(EMPTY_CREDENTIALS)` sin llamar al cliente HTTP. Incorporación del código de error `EMPTY_CREDENTIALS` en [errores.py](src/auth/errores.py). Ajuste del mock de `setUp` en el test para devolver una respuesta `200` válida (como en TF-01). Corrección de `AuthService.__init__` (estaba escrito como `_init_`, lo que impedía instanciar el servicio).
 - **TS-05 (`REFACTOR`):** Incorporación de la postcondición explícita del contrato en `SessionManager.process_auth_response()` dentro de [session.py](src/auth/session.py).
 
 ---
@@ -177,8 +182,41 @@ Durante la refactorización se ha separado la construcción de la URL en el mét
 
 La seguridad de las conexiones TLS reales, la validación de certificados, el tratamiento de redirecciones, la gestión de cookies, la protección CSRF efectiva y la renovación de sesiones deberán verificarse durante la integración de la PWA con el backend. Las comprobaciones del cliente no sustituyen la autenticación ni la autorización realizadas en el servidor.
 
-## 5. Conclusiones sobre la experiencia con S-TDD
+## 5. Análisis estático y refactorización
+
+Una vez superadas las pruebas, se analizó el código de `src/auth` con **SonarQube for IDE** (en PyCharm) y **Bandit**.
+
+### 5.1. SonarQube for IDE
+
+El primer análisis detectó 4 avisos, correspondientes a 2 reglas repetidas en `service.py` y `service_refactor.py`. No se mostró ningún *Security Hotspot* ni *Taint Vulnerability*.
+
+![SonarQube antes de la refactorización](capturas/sonarqube_antes.png)
+
+| Regla | Aviso | Antes | Después |
+|---|---|---|---|
+| `python:S6353` | Usar `\d` en lugar de `[0-9]` | `r"[0-9]"` | `r"\d", re.ASCII` |
+| `python:S5869` | Caracteres duplicados en la clase | `r"[\s\x00-\x1f\x7f]"` | `r"[\s\x00-\x08\x0e-\x1b\x7f]"` |
+
+**Decisión de seguridad:** en Python, `\d` también acepta dígitos Unicode de otros alfabetos, lo que habría relajado la política de contraseñas. Por eso se añadió `re.ASCII`, que limita la expresión a `0-9`. Se comprobó sobre todos los caracteres Unicode que ambas expresiones aceptan exactamente los mismos caracteres que las originales.
+
+Tras aplicar los cambios, el segundo análisis ya no mostró estos avisos:
+
+![SonarQube después de la refactorización](capturas/sonarqube_despues.png)
+
+### 5.2. Bandit
+
+Se ejecutó `python3 -m bandit -r src/auth` sobre 399 líneas de código, con un único aviso:
+
+| Regla | Ubicación | Severidad | Confianza | Valoración |
+|---|---|---|---|---|
+| `B105` (*hardcoded password*, CWE-259) | `src/auth/errores.py:1` | Baja | Media | Falso positivo |
+
+El aviso se debe a que el nombre de la constante `PASSWORD_POLICY_VIOLATION` contiene `PASSWORD`, pero su valor es un código de error, no una credencial. Se suprimió solo esa regla en esa línea con `# nosec B105`, para que Bandit siga detectando otros casos.
+
+---
+
+## 6. Conclusiones sobre la experiencia con S-TDD
 
 - **Seguridad desde el diseño:** Escribir los tests de seguridad (`TS-01` a `TS-06`) antes de la implementación obligó a definir precondiciones y postcondiciones claras (validación previa al transporte, rechazo de HTTP, ausencia de persistencia en `localStorage`/`sessionStorage`).
 - **Trabajo por pares / rotación de roles:** Separar la autoría del test (`RED`), la implementación mínima (`GREEN`) y la refactorización (`REFACTOR`) permitió detectar incoherencias de contrato de forma temprana (por ejemplo, nombres de campos en el JSON de login o validación de endpoints en `SecureHttpClient`).
-- **Puntos abiertos detectados:** Quedan pendientes de completar `AuthService.logout()` (para `TS-04`), la validación de credenciales vacías en `AuthService.login()` (para `TS-06`), y la unificación definitiva de `service.py` y `service_refactor.py` junto con la instalación de `icontract` en el entorno virtual.
+- **Puntos abiertos detectados:** Quedan pendientes de completar `AuthService.logout()` (para `TS-04`) y la unificación definitiva de `service.py` y `service_refactor.py` junto con la instalación de `icontract` en el entorno virtual.
