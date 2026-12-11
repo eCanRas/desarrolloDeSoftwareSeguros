@@ -19,9 +19,9 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 |---|---|---|---|---|
 | **TF-01** | Construcción correcta del JSON de login (`RF-03`) | JMFrz | JMFrz | JMFrz (`test_tf01_construccion_json.py`, `src/auth/service.py`) |
 | **TF-02** | Procesamiento de autenticación exitosa (`RF-04`) | JMFrz | JMFrz | — |
-| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | Antonio Trujillo Reino (`src/auth/service_refactor.py`) |
+| **TS-01** | Rechazo de contraseñas cortas `< 12` chars (`RS-01`) | Antonio Trujillo Reino | Eduardo Cantero | - |
 | **TS-02** | Rechazo de comunicaciones HTTP (`RS-03`) | PabloE | Antonio Trujillo Reino | Eduardo Cantero (validación de URL/endpoint y casos borde) y PabloE (`@ensure` con `icontract`) |
-| **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino (`src/auth/service_refactor.py`) y JMFrz (alineación con `identifier`) |
+| **TS-03** | Rechazo de autenticación fallida `401` (`RS-07`) | David Fernández Moreno | PabloE | Antonio Trujillo Reino |
 | **TS-04** | Eliminación del *access token* al cerrar sesión (`RS-08`) | dabuten | *(Pendiente de implementar `AuthService.logout()`)* | — |
 | **TS-05** | Almacenamiento seguro del token en memoria (`RS-04`) | Eduardo Cantero | Eduardo Cantero | fervm139 (postcondición del contrato en `process_auth_response`) |
 | **TS-06** | Rechazo de credenciales vacías (`RS-02`) | fervm139 | *(Pendiente de implementar validación en `AuthService.login()`)* | — |
@@ -39,8 +39,7 @@ $$\text{Definición de contrato y tests} \longrightarrow \text{Test (RED)} \long
 ### Antonio Trujillo Reino
 - **TS-01 (`RED`):** Creación del test inicial de rechazo de contraseñas cortas (renombrado a [test_ts01_rechazo_contrasenas_cortas.py](tests/autenticacion/test_ts01_rechazo_contrasenas_cortas.py)) junto con la estructura inicial de [service.py](src/auth/service.py) y [errores.py](src/auth/errores.py).
 - **TS-02 (`GREEN`):** Implementación de la validación HTTPS en [SecureHttpClient.py](src/auth/SecureHttpClient.py).
-- **TS-03 / AuthService (`REFACTOR`):** Refactorización modular de `AuthService` y validaciones mediante `icontract` en [service_refactor.py](src/auth/service_refactor.py).
-- **Práctica 9:** Redacción de [practica9.md](practica9.md) con el análisis de principios SOLID, principios de seguridad y patrones de diseño y seguridad aplicados.
+- **TS-03 (`REFACTOR`):** Refactorización modular de `AuthService` y validaciones mediante `icontract`.
 
 ### PabloE
 - **Definición de tests y automatización:** Creación inicial de la lista de tests S-TDD, incorporación de **TS-06** en [DEFINICIÓN_TEST_A_REALIZAR.md](DEFINICIÓN_TEST_A_REALIZAR.md) y creación del ejecutor automático [run_tests.py](tests/autenticacion/run_tests.py).
