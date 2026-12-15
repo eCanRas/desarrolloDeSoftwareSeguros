@@ -12,6 +12,7 @@ Repositorio de las prácticas 8 y 9 de Diseño y Desarrollo de Software Seguro d
 - [Contrato de la API](CONTRATO.md): requisitos, esquemas, endpoints y condiciones de seguridad.
 - [Definición de pruebas](DEFINICIÓN_TEST_A_REALIZAR.md): pruebas funcionales y de seguridad de S-TDD.
 - [Práctica 9](practica9.md): aplicación y justificación de principios y patrones.
+- [Práctica 10](practica10.md): roles y permisos (RBAC), aplicación de consola y trazabilidad.
 - [Informe de trabajo](INFORME_TRABAJO.md): registro de aportaciones y decisiones de diseño.
 
 ## Organización
@@ -45,7 +46,10 @@ Se requiere Python 3.11 o superior. Desde la raíz del repositorio:
 ```powershell
 python -m pip install -e .
 python tests/auth/run_tests.py
+python main.py --demo
 ```
+
+La última orden inicia la aplicación de consola de la práctica 10 con un backend simulado.
 
 Para realizar el análisis estático de seguridad:
 

@@ -238,3 +238,64 @@ class ApiErrorResponse(BaseModel):
 | **STDD-API-06** | Backend | Login fallido opaco | `POST /login` con usuario inexistente o contraseña incorrecta. | HTTP `401`, `error.code == "AUTH_INVALID_CREDENTIALS"`, sin `Set-Cookie`. |
 | **STDD-API-07** | Backend | Rotación y rechazo de formato inválido en Refresh | `POST /refresh` con `refresh_token` válido vs. alterado. | Válido: HTTP `200` + nuevo `at+jwt` + nueva cookie `rt_v1.*`. Alterado o reusado: HTTP `401` + limpieza de cookie (`Max-Age=0`). |
 | **STDD-API-08** | Backend | Logout explícito | `POST /logout` con cookie activa y cabecera `X-Requested-With: PWA`. | HTTP `204` y cookie `refresh_token` expirada (`Max-Age=0`). |
+
+---
+
+## 8. Extensión del Contrato: Roles y Permisos (RBAC, Práctica 10)
+
+Esta sección amplía las anteriores sin modificarlas. **Requiere cambios en el Backend**: emitir el claim `roles` y publicar el endpoint 8.3.
+
+### 8.1. Nuevo claim obligatorio del `access_token`
+
+| Claim | Tipo JSON | Restricción exacta | Descripción |
+| :--- | :--- | :--- | :--- |
+| `roles` | `array` de `string` | Valores exactos del catálogo 8.2, sin duplicados. `[]` significa usuario sin roles. | Roles asignados al usuario. |
+
+La PWA rechaza el token completo si falta `roles`, si contiene un rol desconocido o si incumple cualquier regla de la sección 4.1. Admite 30 segundos de desfase de reloj para `iat`, ninguno para `exp`, y un tamaño máximo de 8192 caracteres.
+
+La PWA **no verifica la firma**: el proyecto no incluye una biblioteca criptográfica. La verifica el Backend en 8.3, y hasta su confirmación no se concede ningún permiso.
+
+### 8.2. Catálogo acordado
+
+| Rol | Permisos |
+| :--- | :--- |
+| `usuario` | `productos:consultar`, `productos:valorar` |
+| `gestor_ia` | `anomalias:detectar`, `fuentes_externas:consultar`, `informacion_extra:aportar` |
+| `administrador` | `productos:definir`, `puntuaciones:revisar` |
+
+Los permisos de un usuario son la unión de los de sus roles. No hay jerarquía, comodines ni permisos implícitos. Un cambio del catálogo debe desplegarse de forma coordinada: mientras PWA y Backend difieran, la PWA deniega el acceso.
+
+### 8.3. Consulta de permisos: `POST /api/v1/auth/permissions`
+
+Se usa `POST` porque es una introspección de token (como RFC 7662), porque las cachés no almacenan su respuesta por defecto y porque la interfaz `ApiClient` existente solo ofrece esa operación.
+
+* **Precondiciones:** cabeceras `Authorization: Bearer <access_token>`, `X-Requested-With: PWA` y `Cache-Control: no-store`. Sin cuerpo ni parámetros: el usuario se deduce del token, nunca de la petición.
+* **Obligaciones del Backend:** verificar firma, caducidad, revocación y `tv`; responder con `Cache-Control: no-store`.
+* **Postcondición en éxito (`200 OK`):**
+  ```json
+  {
+    "sub": "<sub del token>",
+    "jti": "<jti del token>",
+    "tv": 1,
+    "roles": ["usuario"],
+    "permissions": ["productos:consultar", "productos:valorar"]
+  }
+  ```
+* **Validación en la PWA:** `sub`, `jti`, `tv` y `roles` deben coincidir con el token, y `permissions` debe ser exactamente la unión definida en 8.2.
+
+| Situación | Código local de la PWA |
+| :--- | :--- |
+| Sin sesión | `NOT_AUTHENTICATED` |
+| Token mal formado / caducado (no se envía) | `INVALID_ACCESS_TOKEN` / `ACCESS_TOKEN_EXPIRED` |
+| `401`: firma inválida o token revocado | `ACCESS_TOKEN_REJECTED` |
+| Cualquier otro estado distinto de `200`, incluido `429` | `AUTHORIZATION_UNAVAILABLE` |
+| Cuerpo mal formado | `INVALID_AUTHORIZATION_RESPONSE` |
+| Respuesta que no corresponde al token o al catálogo | `AUTHORIZATION_MISMATCH` |
+| Permiso no concedido | `PERMISSION_DENIED` |
+
+### 8.4. Invariantes
+
+1. **Denegación por defecto:** cualquier error deja la sesión sin permisos.
+2. **Vinculación al token:** los permisos dejan de valer al caducar el token, al cerrar sesión o al sustituirlo, por ejemplo tras un refresh.
+3. **Solo memoria:** ni los permisos ni el token se escriben en almacenamiento persistente.
+4. **El servidor decide:** la comprobación de la PWA solo adapta la interfaz. El Backend **debe** comprobar el permiso en cada operación protegida.
