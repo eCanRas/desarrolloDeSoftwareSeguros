@@ -238,3 +238,69 @@ class ApiErrorResponse(BaseModel):
 | **STDD-API-06** | Backend | Login fallido opaco | `POST /login` con usuario inexistente o contraseña incorrecta. | HTTP `401`, `error.code == "AUTH_INVALID_CREDENTIALS"`, sin `Set-Cookie`. |
 | **STDD-API-07** | Backend | Rotación y rechazo de formato inválido en Refresh | `POST /refresh` con `refresh_token` válido vs. alterado. | Válido: HTTP `200` + nuevo `at+jwt` + nueva cookie `rt_v1.*`. Alterado o reusado: HTTP `401` + limpieza de cookie (`Max-Age=0`). |
 | **STDD-API-08** | Backend | Logout explícito | `POST /logout` con cookie activa y cabecera `X-Requested-With: PWA`. | HTTP `204` y cookie `refresh_token` expirada (`Max-Age=0`). |
+
+---
+
+## 8. Extensión RBAC: Roles y Permisos
+
+Esta extensión es aditiva: no altera los endpoints de la sección 6. El Backend debe implementarla para que el cliente pueda resolver permisos.
+
+### 8.1. Claim adicional del `access_token`
+
+| Claim | Tipo JSON | Formato / Restricción Exacta | Descripción |
+| :--- | :--- | :--- | :--- |
+| `roles` | `array<string>` | Obligatorio; de 0 a 64 nombres sin duplicados que cumplan `^[a-z][a-z0-9_-]{0,63}$` | Roles del usuario en el momento de la emisión. |
+
+Un token sin `roles` sigue siendo válido para el login, pero no permite resolver permisos.
+
+### 8.2. Consulta de permisos: `POST /api/v1/auth/permissions`
+
+* **Precondiciones:** cabecera única `Authorization: Bearer <access_token>`. Sin cuerpo. Se usa `POST` porque es la única operación de la interfaz `ApiClient`; la consulta no modifica estado.
+* **Obligaciones del Backend:** verificar firma, `iss`, `aud`, vigencia, revocación y `tv` **antes** de responder. La autenticación se basa exclusivamente en el token Bearer; debe ignorarse la cookie.
+* **Postcondiciones en Éxito (`200 OK`)**, con `Cache-Control: no-store`:
+  ```json
+  {
+    "sub": "123e4567-e89b-42d3-a456-426614174000",
+    "jti": "9b2f1c34-5d6e-4f70-8a91-b2c3d4e5f607",
+    "roles": [
+      {"name": "editor", "permissions": ["documents:read", "documents:write"]}
+    ]
+  }
+  ```
+  * `sub` y `jti` son los del token presentado.
+  * Los nombres de `roles` coinciden exactamente con el claim `roles`, sin duplicados.
+  * `permissions` contiene de 0 a 256 valores sin duplicados con formato `recurso:acción` (`^[a-z][a-z0-9_-]{0,63}:[a-z][a-z0-9_-]{0,63}$`). No existen comodines.
+* **Postcondiciones en Error:** `401 Unauthorized` si el token no es válido, ha expirado o está revocado.
+* **Cambio de roles:** el Backend incrementa `tv`, de modo que los tokens anteriores reciben `401` y el usuario debe obtener uno nuevo.
+
+### 8.3. Invariantes del cliente
+
+1. **Denegación por defecto:** sin sesión, con token no válido o con una respuesta que incumpla el contrato se lanza `ContratoError`; nunca se conceden permisos parciales.
+2. **El token no concede permisos por sí solo:** el cliente no verifica la firma. Sus claims se usan para descartar tokens incorrectos y contrastar la respuesta del Backend.
+3. **Permisos efectivos:** unión de los permisos de todos los roles, con comparación exacta.
+4. **Vinculación al token:** los permisos se reutilizan solo mientras el token de la sesión sea el mismo y no haya expirado. Un cambio de roles puede tardar hasta 15 minutos en reflejarse en el cliente.
+5. **Autoridad del Backend:** la comprobación en cliente adapta la interfaz; el Backend debe autorizar cada operación.
+
+### 8.4. Códigos de error locales
+
+| Código | Situación |
+| :--- | :--- |
+| `NOT_AUTHENTICATED` | No hay sesión o ha cambiado durante la consulta. |
+| `INVALID_ACCESS_TOKEN` / `ACCESS_TOKEN_EXPIRED` | El token incumple 4.1 u 8.1 / ha expirado. |
+| `ACCESS_TOKEN_REJECTED` | El Backend responde `401`. |
+| `INVALID_AUTHORIZATION_RESPONSE` | Estado o cuerpo distinto del acordado en 8.2. |
+| `ACCESS_DENIED` | El usuario no tiene el permiso exigido. |
+| `AUTHORIZATION_HEADER_REQUIRED` | El proxy bloquea la consulta por falta de una cabecera Bearer válida. |
+| `TRANSPORT_FAILURE` | Fallo de red, TLS o tamaño de respuesta. |
+
+### 8.5. Criterios de aceptación
+
+| ID | Caso | Pruebas |
+| :--- | :--- | :--- |
+| **STDD-RBAC-01** | Estructura, claims y vigencia del token | `test_p10_access_token.py` |
+| **STDD-RBAC-02** | Resolución, contraste con el token y respuestas no válidas | `TestP10Resolucion` |
+| **STDD-RBAC-03** | Expiración, logout y cambio de usuario | `TestP10Cache` |
+| **STDD-RBAC-04** | Comprobación exacta y denegación por defecto | `TestP10Comprobacion` |
+| **STDD-RBAC-05** | Cabecera Bearer única antes de delegar | `TestP10Proxy` |
+| **STDD-RBAC-06** | TLS, redirecciones, límites y cookies | `test_p10_transport.py` |
+| **STDD-RBAC-07** | Aplicación de consola | `test_p10_cli.py` |

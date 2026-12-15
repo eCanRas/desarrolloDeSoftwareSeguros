@@ -2,13 +2,19 @@
 from typing import Any
 
 from auth.endpoints import (
-    CSRF_HEADER, CSRF_VALUE, LOGIN_ENDPOINT, LOGOUT_ENDPOINT,
-    REFRESH_ENDPOINT, REGISTER_ENDPOINT,
+    AUTHORIZATION_HEADER, CSRF_HEADER, CSRF_VALUE, LOGIN_ENDPOINT, LOGOUT_ENDPOINT,
+    PERMISSIONS_ENDPOINT, REFRESH_ENDPOINT, REGISTER_ENDPOINT,
 )
-from auth.errores import AUTH_ENDPOINT_NOT_ALLOWED, INVALID_CSRF_HEADER, ContratoError
+from auth.errores import (
+    AUTH_ENDPOINT_NOT_ALLOWED, AUTHORIZATION_HEADER_REQUIRED, INVALID_CSRF_HEADER,
+    ContratoError,
+)
 from auth.interfaces import ApiClient, HttpResponse
+from auth.session import ACCESS_TOKEN_PATTERN
 
-_ALLOWED_ENDPOINTS = frozenset({REGISTER_ENDPOINT, LOGIN_ENDPOINT, REFRESH_ENDPOINT, LOGOUT_ENDPOINT})
+_ALLOWED_ENDPOINTS = frozenset({
+    REGISTER_ENDPOINT, LOGIN_ENDPOINT, REFRESH_ENDPOINT, LOGOUT_ENDPOINT, PERMISSIONS_ENDPOINT,
+})
 _COOKIE_ENDPOINTS = frozenset({REFRESH_ENDPOINT, LOGOUT_ENDPOINT})
 
 
@@ -21,6 +27,20 @@ def _has_valid_csrf_header(headers: dict[str, str] | None) -> bool:
     ]
     # También se rechazan duplicados con distinta capitalización.
     return values == [CSRF_VALUE]
+
+
+def _has_valid_bearer_header(headers: dict[str, str] | None) -> bool:
+    if not isinstance(headers, dict):
+        return False
+    values = [
+        value for name, value in headers.items()
+        if isinstance(name, str) and name.lower() == AUTHORIZATION_HEADER.lower()
+    ]
+    if len(values) != 1 or not isinstance(values[0], str):
+        return False
+    scheme, _, token = values[0].partition(" ")
+    # fullmatch impide además inyectar cabeceras mediante saltos de línea.
+    return scheme == "Bearer" and ACCESS_TOKEN_PATTERN.fullmatch(token) is not None
 
 
 class AuthApiProxy:
@@ -43,6 +63,10 @@ class AuthApiProxy:
         if endpoint in _COOKIE_ENDPOINTS and not _has_valid_csrf_header(headers):
             raise ContratoError(
                 INVALID_CSRF_HEADER, "La operación requiere la cabecera anti-CSRF del contrato."
+            )
+        if endpoint == PERMISSIONS_ENDPOINT and not _has_valid_bearer_header(headers):
+            raise ContratoError(
+                AUTHORIZATION_HEADER_REQUIRED, "La operación requiere un access token Bearer."
             )
         request_options: dict[str, Any] = {}
         if json is not None:

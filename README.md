@@ -59,3 +59,33 @@ El análisis de calidad se realiza con SonarQube for IDE sobre los módulos de p
 ## Composición del servicio
 
 El punto de composición previsto para el uso normal es `create_auth_service`. Recibe la URL base de confianza y un transporte compatible configurado por la aplicación. La fábrica encadena `AuthService`, `AuthApiProxy` y `SecureHttpClient`, manteniendo la inyección de dependencias para las pruebas unitarias. La configuración segura del transporte y su integración con la PWA y el backend quedan fuera del alcance de estas pruebas simuladas.
+
+## Roles y permisos (RBAC)
+
+La extensión del contrato se describe en la [sección 8 de CONTRATO.md](CONTRATO.md). Uso desde código:
+
+```python
+auth = create_auth_service(base_url, transport)
+rbac = create_authorization_service(auth)
+auth.login(identifier, password)
+rbac.get_access_context().roles            # permisos agrupados por rol
+rbac.has_permission("documents:read")      # bool
+rbac.require_permission("documents:read")  # lanza ContratoError si se deniega
+```
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `access_token.py` | Validación de los claims del token |
+| `rbac.py` | Resolución y comprobación de permisos |
+| `transport.py` | Transporte HTTPS con la biblioteca estándar |
+| `demo_backend.py` | Backend simulado en memoria |
+| `cli.py` y `src/main.py` | Aplicación de consola |
+
+### Aplicación de consola
+
+```bash
+python src/main.py --demo
+python src/main.py --base-url https://api.example.com
+```
+
+La URL también puede indicarse en la variable `BESO_API_URL`. `python src/main.py --help` muestra los usuarios de la demostración. Para un backend con una CA privada se puede definir `SSL_CERT_FILE`; la verificación TLS no se puede desactivar.
