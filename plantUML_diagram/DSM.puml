@@ -1,0 +1,94 @@
+@startuml
++class "Gestor de notificaciones" as Gestor_de_notificaciones <<umls_dm_asset_type>> {
+}
++class "Cifrado de Almacenamiento Local y Same-Origin Policy (SOP)" as Cifrado_de_Almacenamiento_Local_y_Same_Origin_Policy__SOP_ <<umls_sm_security_pattern>> {
+}
++class "Cache Poisoning" as Cache_Poisoning <<umls_am_attack>> {
+}
++class "Exposición de datos sensibles cacheados" as Exposici_n_de_datos_sensibles_cacheados <<umls_am_threat>> {
+}
++class "Token-Based Authentication (OAuth/JWT) " as Token_Based_Authentication__OAuth_JWT__ <<umls_sm_security_pattern>> {
+}
++class "Man-in-theMiddle (MitM)" as Man_in_theMiddle__MitM_ <<umls_am_attack>> {
+}
++class "Vulnerabilidad de escucha en canales de red abiertos" as Vulnerabilidad_de_escucha_en_canales_de_red_abiertos <<umls_am_threat>> {
+}
++class "Scope Isolation" as Scope_Isolation <<umls_sm_security_pattern>> {
+}
++class "Service Worker Hijacking" as Service_Worker_Hijacking <<umls_am_attack>> {
+}
++class "Falta de aislamiento en el entorno offline" as Falta_de_aislamiento_en_el_entorno_offline <<umls_am_threat>> {
+}
++class "Content Security Policy (CSP)" as Content_Security_Policy__CSP_ <<umls_sm_security_pattern>> {
+}
++class "Dom-based Injection" as Dom_based_Injection <<umls_am_attack>> {
+}
++class "Exposición del DOM a scripts de terceros" as Exposici_n_del_DOM_a_scripts_de_terceros <<umls_am_threat>> {
+}
++class "Aislamiento de almacenamiento y protección de origen cruzado" as Aislamiento_de_almacenamiento_y_protecci_n_de_origen_cruzado <<umls_pm_required_property>> {
+}
++class "Canal seguro obligatorio  (TLS/HTTPS) y sesiones" as Canal_seguro_obligatorio___TLS_HTTPS__y_sesiones <<umls_pm_required_property>> {
+}
++class "Control estricto de scope y políticas de origen (CORS)" as Control_estricto_de_scope_y_pol_ticas_de_origen__CORS_ <<umls_pm_required_property>> {
+}
++class "Validación de entradas y protección contra XSS" as Validaci_n_de_entradas_y_protecci_n_contra_XSS <<umls_pm_required_property>> {
+}
++class "Autenticación VAPID" as Autenticaci_n_VAPID <<umls_sm_security_pattern>> {
+}
++class "Notification Spoofing" as Notification_Spoofing <<umls_am_attack>> {
+}
++class "Vulnerabilidad frente a mensajes falsos o alterados" as Vulnerabilidad_frente_a_mensajes_falsos_o_alterados <<umls_am_threat>> {
+}
++class "Autenticación de origen y cifrado del payload" as Autenticaci_n_de_origen_y_cifrado_del_payload <<umls_pm_required_property>> {
+}
++class "Confidencialidad en los datos almacenados" as Confidencialidad_en_los_datos_almacenados <<umls_rm_domain_security_requirement>> {
+}
++class "Confidencialidad e integridad en la red" as Confidencialidad_e_integridad_en_la_red <<umls_rm_domain_security_requirement>> {
+}
++class "Aislamiento y seguridad en la ejecución del proceso" as Aislamiento_y_seguridad_en_la_ejecuci_n_del_proceso <<umls_rm_domain_security_requirement>> {
+}
++class "Integridad y Control de la interfaz de usuario" as Integridad_y_Control_de_la_interfaz_de_usuario <<umls_rm_domain_security_requirement>> {
+}
++class "Seguridad y autenticidad de las notificaciones" as Seguridad_y_autenticidad_de_las_notificaciones <<umls_rm_domain_security_requirement>> {
+}
++class "Gestor de Caché" as Gestor_de_Cach_ <<umls_dm_asset_type>> {
+}
++class "Cliente API" as Cliente_API <<umls_dm_asset_type>> {
+}
++class "Service Worker" as Service_Worker <<umls_dm_asset_type>> {
+}
++class "Web App" as Web_App <<umls_dm_asset_type>> {
+}
++class PWA <<umls_dm_domain>> {
+}
+Gestor_de_notificaciones -- Seguridad_y_autenticidad_de_las_notificaciones
+Seguridad_y_autenticidad_de_las_notificaciones -- Autenticaci_n_de_origen_y_cifrado_del_payload
+Autenticaci_n_de_origen_y_cifrado_del_payload -- Vulnerabilidad_frente_a_mensajes_falsos_o_alterados
+Vulnerabilidad_frente_a_mensajes_falsos_o_alterados -- Notification_Spoofing
+Notification_Spoofing -- Autenticaci_n_VAPID
+Web_App -- Integridad_y_Control_de_la_interfaz_de_usuario
+Integridad_y_Control_de_la_interfaz_de_usuario -- Validaci_n_de_entradas_y_protecci_n_contra_XSS
+Validaci_n_de_entradas_y_protecci_n_contra_XSS -- Exposici_n_del_DOM_a_scripts_de_terceros
+Exposici_n_del_DOM_a_scripts_de_terceros -- Dom_based_Injection
+Dom_based_Injection -- Content_Security_Policy__CSP_
+Service_Worker -- Aislamiento_y_seguridad_en_la_ejecuci_n_del_proceso
+Aislamiento_y_seguridad_en_la_ejecuci_n_del_proceso -- Control_estricto_de_scope_y_pol_ticas_de_origen__CORS_
+Control_estricto_de_scope_y_pol_ticas_de_origen__CORS_ -- Falta_de_aislamiento_en_el_entorno_offline
+Falta_de_aislamiento_en_el_entorno_offline -- Service_Worker_Hijacking
+Service_Worker_Hijacking -- Scope_Isolation
+Cliente_API -- Confidencialidad_e_integridad_en_la_red
+Confidencialidad_e_integridad_en_la_red -- Canal_seguro_obligatorio___TLS_HTTPS__y_sesiones
+Canal_seguro_obligatorio___TLS_HTTPS__y_sesiones -- Vulnerabilidad_de_escucha_en_canales_de_red_abiertos
+Vulnerabilidad_de_escucha_en_canales_de_red_abiertos -- Man_in_theMiddle__MitM_
+Man_in_theMiddle__MitM_ -- Token_Based_Authentication__OAuth_JWT__
+Gestor_de_Cach_ -- Confidencialidad_en_los_datos_almacenados
+Confidencialidad_en_los_datos_almacenados -- Aislamiento_de_almacenamiento_y_protecci_n_de_origen_cruzado
+Aislamiento_de_almacenamiento_y_protecci_n_de_origen_cruzado -- Exposici_n_de_datos_sensibles_cacheados
+Exposici_n_de_datos_sensibles_cacheados -- Cache_Poisoning
+Cache_Poisoning -- Cifrado_de_Almacenamiento_Local_y_Same_Origin_Policy__SOP_
+Gestor_de_notificaciones -- PWA
+Web_App -- PWA
+Service_Worker -- PWA
+Cliente_API -- PWA
+Gestor_de_Cach_ -- PWA
+@enduml

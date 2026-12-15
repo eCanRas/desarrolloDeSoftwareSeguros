@@ -1,0 +1,112 @@
+@startuml
++class "Rate Limiting" as Rate_Limiting <<umls_sm_security_pattern>> {
+}
++class "Flooding (CAPEC-125)" as Flooding__CAPEC_125_ <<umls_am_attack>> {
+}
++class "Saturación del servicio" as Saturaci_n_del_servicio <<umls_am_threat>> {
+}
++class "Tolerancia a picos de peticiones" as Tolerancia_a_picos_de_peticiones <<umls_pm_required_property>> {
+}
++class "Disponibilidad del servicio" as Disponibilidad_del_servicio <<umls_rm_security_requirement>> {
+}
++class "Servicio de valoración" as Servicio_de_valoraci_n <<umls_dm_asset_type>> {
+}
++class "Role-Based Access Control (RBAC)" as Role_Based_Access_Control__RBAC_ <<umls_sm_security_pattern>> {
+}
++class "Privilege abuse (CAPEC-122)" as Privilege_abuse__CAPEC_122_ <<umls_am_attack>> {
+}
++class "Modificación no autorizada de pesos" as Modificaci_n_no_autorizada_de_pesos <<umls_am_threat>> {
+}
++class "Modificación solo por roles autorizados" as Modificaci_n_solo_por_roles_autorizados <<umls_pm_required_property>> {
+}
++class "Integridad de configuración" as Integridad_de_configuraci_n <<umls_rm_security_requirement>> {
+}
++class "Criterios y pesos del comité" as Criterios_y_pesos_del_comit_ <<umls_dm_asset_type>> {
+}
++class "Strong Authentication (ID único, MFA)" as Strong_Authentication__ID__nico__MFA_ <<umls_sm_security_pattern>> {
+}
++class "Sybil attack" as Sybil_attack <<umls_am_attack>> {
+}
++class "Múltiples identidades o desechables" as M_ltiples_identidades_o_desechables <<umls_am_threat>> {
+}
++class "Una identidad verificable por persona" as Una_identidad_verificable_por_persona <<umls_pm_required_property>> {
+}
++class "Unicidad de identidad" as Unicidad_de_identidad <<umls_rm_security_requirement>> {
+}
++class "Identidad de usuario" as Identidad_de_usuario <<umls_dm_asset_type>> {
+}
++class "Audit Logging + Monitoring" as Audit_Logging___Monitoring <<umls_sm_security_pattern>> {
+}
++class "Oscillation attack (orquestado)" as Oscillation_attack__orquestado_ <<umls_am_attack>> {
+}
++class "Reputación inmerecida" as Reputaci_n_inmerecida <<umls_am_threat>> {
+}
++class "Peso basado en comportamiento sostenido" as Peso_basado_en_comportamiento_sostenido <<umls_pm_required_property>> {
+}
++class "Reputación no manipulable" as Reputaci_n_no_manipulable <<umls_rm_security_requirement>> {
+}
++class "Reputación de usuario" as Reputaci_n_de_usuario <<umls_dm_asset_type>> {
+}
++class "Digital Signature" as Digital_Signature <<umls_sm_security_pattern>> {
+}
++class "Ballot stuffing/Autopromoción" as Ballot_stuffing_Autopromoci_n <<umls_am_attack>> {
+}
++class "Distorsión del índice" as Distorsi_n_del__ndice <<umls_am_threat>> {
+}
++class "Robustez ante feedback sesgado" as Robustez_ante_feedback_sesgado <<umls_pm_required_property>> {
+}
++class "Integridad del índice" as Integridad_del__ndice <<umls_rm_security_requirement>> {
+}
++class "Índice BeSo público" as _ndice_BeSo_p_blico <<umls_dm_asset_type>> {
+}
++class "Anomaly Detection" as Anomaly_Detection <<umls_sm_security_pattern>> {
+}
++class "Bad-mouthing/Difamación" as Bad_mouthing_Difamaci_n <<umls_am_attack>> {
+}
++class "Fabricación de feedback" as Fabricaci_n_de_feedback <<umls_am_threat>> {
+}
++class "Feedback con interacción verificable" as Feedback_con_interacci_n_verificable <<umls_pm_required_property>> {
+}
++class "Autenticidad del feedback" as Autenticidad_del_feedback <<umls_rm_security_requirement>> {
+}
++class "Valoración de usuario" as Valoraci_n_de_usuario <<umls_dm_asset_type>> {
+}
++class "Sistema de Consulta" as Sistema_de_Consulta <<umls_dm_domain>> {
+}
+Valoraci_n_de_usuario -- Autenticidad_del_feedback
+Autenticidad_del_feedback -- Feedback_con_interacci_n_verificable
+Feedback_con_interacci_n_verificable -- Fabricaci_n_de_feedback : is threatened by
+Fabricaci_n_de_feedback -- Bad_mouthing_Difamaci_n : facilitates
+Bad_mouthing_Difamaci_n -- Anomaly_Detection : mitigated by
+_ndice_BeSo_p_blico -- Integridad_del__ndice
+Integridad_del__ndice -- Robustez_ante_feedback_sesgado
+Robustez_ante_feedback_sesgado -- Distorsi_n_del__ndice : is threatened by
+Distorsi_n_del__ndice -- Ballot_stuffing_Autopromoci_n : facilitates
+Ballot_stuffing_Autopromoci_n -- Digital_Signature : mitigated by
+Reputaci_n_de_usuario -- Reputaci_n_no_manipulable
+Reputaci_n_no_manipulable -- Peso_basado_en_comportamiento_sostenido
+Peso_basado_en_comportamiento_sostenido -- Reputaci_n_inmerecida : is threatened by
+Identidad_de_usuario -- Unicidad_de_identidad
+Unicidad_de_identidad -- Una_identidad_verificable_por_persona
+Una_identidad_verificable_por_persona -- M_ltiples_identidades_o_desechables : is threatened by
+M_ltiples_identidades_o_desechables -- Sybil_attack : facilitates
+Sybil_attack -- Strong_Authentication__ID__nico__MFA_ : mitigated by
+Criterios_y_pesos_del_comit_ -- Integridad_de_configuraci_n
+Integridad_de_configuraci_n -- Modificaci_n_solo_por_roles_autorizados
+Modificaci_n_solo_por_roles_autorizados -- Modificaci_n_no_autorizada_de_pesos : is threatened by
+Modificaci_n_no_autorizada_de_pesos -- Privilege_abuse__CAPEC_122_ : facilitates
+Privilege_abuse__CAPEC_122_ -- Role_Based_Access_Control__RBAC_ : mitigated by
+Servicio_de_valoraci_n -- Disponibilidad_del_servicio
+Disponibilidad_del_servicio -- Tolerancia_a_picos_de_peticiones
+Tolerancia_a_picos_de_peticiones -- Saturaci_n_del_servicio : is threatened by
+Saturaci_n_del_servicio -- Flooding__CAPEC_125_ : facilitates
+Flooding__CAPEC_125_ -- Rate_Limiting : mitigated by
+Oscillation_attack__orquestado_ -- Audit_Logging___Monitoring : mitigated by
+Reputaci_n_inmerecida -- Oscillation_attack__orquestado_ : facilitates
+_ndice_BeSo_p_blico -- Sistema_de_Consulta
+Valoraci_n_de_usuario -- Sistema_de_Consulta
+Reputaci_n_de_usuario -- Sistema_de_Consulta
+Identidad_de_usuario -- Sistema_de_Consulta
+Criterios_y_pesos_del_comit_ -- Sistema_de_Consulta
+Sistema_de_Consulta -- Servicio_de_valoraci_n
+@enduml
