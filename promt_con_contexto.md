@@ -13,7 +13,7 @@ Crea un punto de entrada ejecutable (main) con una aplicación sencilla de conso
 - Entregables: Todo el código y las pruebas deben ser completamente ejecutables (nada de pseudocódigo ni ejemplos incompletos).
 
 ## Contexto adicional (Modelos de seguridad) y Trazabilidad:
-Utiliza los dos modelos PlantUML adjuntos en la carpeta plantUML_diagram (secure-tropos.puml y security-dsm-2.puml) como fuentes de conocimiento obligatorias para el diseño, la implementación y las pruebas:   
+Utiliza los dos modelos PlantUML adjuntos en la carpeta plantUML_diagram (secure-tropos.puml y security-dsm-1.puml) como fuentes de conocimiento obligatorias para el diseño, la implementación y las pruebas:   
 - Usa el modelo Secure Tropos para identificar qué activos proteger y frente a qué amenazas o actores maliciosos.
 - Usa el DSM para implementar todas las propiedades y restricciones del patrón de seguridad definido, asegurándote de que las pruebas automatizadas del ciclo STDD verifiquen explícitamente cada una de las pruebas y casos de incumplimiento especificados en el DSM.
 - Documentación y trazabilidad: Documenta explícitamente todas las decisiones de diseño, las propiedades implementadas y los tests generados (tanto en comentarios del código/pruebas como en un resumen final de salida), indicando en cada caso a qué elemento, objetivo, amenaza o prueba concreta de los diagramas secure-tropos.puml y security-dsm.puml responde.
