@@ -1,0 +1,40 @@
+@startuml
+actor  :Usuario malicioso: as Usuario_malicioso <<Malicious actor>>
+actor  :Usuario legítimo: as Usuario_leg_timo <<Agent>>
+actor  :Gestor de Administrador de IA: as Gestor_de_Administrador_de_IA <<Agent>>
+actor  :Administrator: <<Agent>>
+usecase (Protección DDoS y Rate Limiting) as Protecci_n_DDoS_y_Rate_Limiting <<Mitigation Measure>>
+usecase (Tirar el sistema) as Tirar_el_sistema <<Malicious Goal>>
+usecase (Valorar producto con opinión) as Valorar_producto_con_opini_n <<Goal>>
+usecase (Consultar productos) as Consultar_productos <<Goal>>
+usecase (Validar los datos del usuario) as Validar_los_datos_del_usuario <<Mitigation Measure>>
+usecase (Cálculo de BeSo) as C_lculo_de_BeSo
+usecase (Validar puntuaciones) as Validar_puntuaciones <<Goal>>
+usecase (Control manual administradores) as Control_manual_administradores <<Mitigation Measure>>
+usecase (Falsear la información de puntuación) as Falsear_la_informaci_n_de_puntuaci_n <<Malicious Goal>>
+usecase (Aportar información extra) as Aportar_informaci_n_extra <<Goal>>
+usecase (Consultar fuentes externas) as Consultar_fuentes_externas <<Goal>>
+usecase (Detección automatizada de anomalías con IA) as Detecci_n_automatizada_de_anomal_as_con_IA <<Goal>>
+usecase (Definir productos y cálculo inicial) as Definir_productos_y_c_lculo_inicial <<Goal>>
+Administrator -- Definir_productos_y_c_lculo_inicial
+Gestor_de_Administrador_de_IA -- Detecci_n_automatizada_de_anomal_as_con_IA
+Gestor_de_Administrador_de_IA -- Consultar_fuentes_externas
+Usuario_malicioso -- Falsear_la_informaci_n_de_puntuaci_n
+Falsear_la_informaci_n_de_puntuaci_n -- Validar_los_datos_del_usuario
+Validar_puntuaciones -- Falsear_la_informaci_n_de_puntuaci_n
+Definir_productos_y_c_lculo_inicial ..> Consultar_fuentes_externas
+Definir_productos_y_c_lculo_inicial ..> Valorar_producto_con_opini_n
+Control_manual_administradores -- Validar_puntuaciones
+Validar_puntuaciones ..> C_lculo_de_BeSo
+Detecci_n_automatizada_de_anomal_as_con_IA -- Validar_puntuaciones
+Usuario_leg_timo -- Consultar_productos
+Definir_productos_y_c_lculo_inicial ..> Consultar_productos
+Consultar_fuentes_externas ..> Aportar_informaci_n_extra
+Gestor_de_Administrador_de_IA -- Aportar_informaci_n_extra
+Usuario_leg_timo -- Valorar_producto_con_opini_n
+Aportar_informaci_n_extra -- Valorar_producto_con_opini_n
+Valorar_producto_con_opini_n ..> Validar_puntuaciones
+Usuario_malicioso -- Tirar_el_sistema
+Tirar_el_sistema -- C_lculo_de_BeSo
+Tirar_el_sistema -- Protecci_n_DDoS_y_Rate_Limiting
+@enduml
